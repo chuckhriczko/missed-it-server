@@ -43,13 +43,18 @@ The site can send its logs, and the game's error reports, to [Logalyzer](https:/
    LOG_STACK=daily,logalyzer
    LOGALYZER_URL=https://logalyzer.thedevelopingweb.com
    LOGALYZER_TOKEN=<the token>
-   # Optional: LOGALYZER_PROJECT_ID=<id>, LOGALYZER_LEVEL=info, LOGALYZER_ENVIRONMENT=production
+   # Optional: LOGALYZER_PROJECT_ID=<id>, LOGALYZER_LEVEL=info, LOGALYZER_ENVIRONMENT=production,
+   # LOGALYZER_APP_NAME="Nearly Home", LOGALYZER_HEARTBEAT_URL=<heartbeat monitor ping URL>
    ```
 3. Run `php artisan optimize` so the cached config picks it up.
 
-What arrives:
-- **"Missed It · Puzzle Garden server"**: errors with their file, line and stack trace, plus "Player created", "Puzzle shared", "Puzzle refused" (with the reason), "Puzzle removed" and rate-limit hits. Entries are sent in one batch at the end of each request. Visitors' IP addresses are not included.
-- **"Missed It · Game"**: error reports from players' games, which post them to `POST /api/v1/reports` (see [docs/API.md](docs/API.md)). The server forwards them after responding, so the token never leaves the server. A Logalyzer token can read and delete logs, so it must not go inside the game.
+What arrives goes to the four standard channels, named like Chain Reaction's. See "Logalyzer channels" in [docs/API.md](docs/API.md).
+- **"Nearly Home"**: the server's log stack. It holds errors with their file, line and stack trace. It also holds "Player created", "Puzzle shared", "Puzzle refused" (with the reason) and "Puzzle removed", plus rate-limit hits and leaderboard ceiling rejections, each tagged with a section. Entries are sent in one batch at the end of each request. Visitors' IP addresses are not included.
+- **"Nearly Home Exceptions"**: each reported exception, with its route and player id.
+- **"Nearly Home Server"**: a health entry every minute (`monitor:health`, from the scheduler) and one entry per deploy (`monitor:deployed`, from `deploy/deploy.sh`). If `LOGALYZER_HEARTBEAT_URL` holds a Logalyzer heartbeat monitor's ping URL, each health entry pings it.
+- **"Nearly Home Frontend"**: the game. It posts error reports to `POST /api/v1/reports` and its own log entries to `POST /api/v1/logs` (see [docs/API.md](docs/API.md)). The server forwards them after responding, so the token never leaves the server. A Logalyzer token can read and delete logs, so it must not go inside the game.
+
+Until 2026-12-15 the server and game groups were called "Missed It · Puzzle Garden server" and "Missed It · Game". If production's `.env` still sets `LOGALYZER_LOG_NAME` or `LOGALYZER_GAME_LOG_NAME`, remove those lines to switch to the standard names. Old entries stay in the old groups.
 
 If Logalyzer is down or the token is wrong, nothing breaks: entries are dropped and the site carries on.
 

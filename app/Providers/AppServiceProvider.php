@@ -31,6 +31,14 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('player-create', fn (Request $r) => self::noted([Limit::perMinute(3)->by('m:'.$r->ip()), Limit::perDay(10)->by('d:'.$r->ip())], 'New players rate-limited'));
         // Game error reports, forwarded to Logalyzer (/api/v1/reports).
         RateLimiter::for('game-reports', fn (Request $r) => self::noted([Limit::perMinute(10)->by('m:'.$r->ip()), Limit::perDay(200)->by('d:'.$r->ip())], 'Game error reports rate-limited'));
+        // Game logs (/api/v1/logs): per player when a token comes with them, and always per address.
+        RateLimiter::for('game-logs', function (Request $r) {
+            $player = $r->user('sanctum')?->id;
+            return self::noted(array_values(array_filter([
+                $player ? Limit::perMinute(6)->by('lp:'.$player) : null, $player ? Limit::perDay(300)->by('lpd:'.$player) : null,
+                Limit::perMinute(12)->by('lm:'.$r->ip()), Limit::perDay(500)->by('ld:'.$r->ip()),
+            ])), 'Game logs rate-limited');
+        });
         // A clear counts once per address per puzzle a day, and at most 60 clears an hour per address.
         RateLimiter::for('puzzle-clears', function (Request $r) {
             $puzzle = $r->route('puzzle');
@@ -45,7 +53,7 @@ class AppServiceProvider extends ServiceProvider
     private static function noted(array $limits, string $what): array
     {
         return array_map(fn (Limit $limit) => $limit->response(function (Request $request, array $headers) use ($what) {
-            Log::notice($what, ['route' => $request->method().' '.$request->path()]);
+            Log::notice($what, ['route' => $request->method().' '.$request->path(), 'section' => 'Rate limit']);
             return response()->json(['message' => 'Too Many Attempts.'], 429, $headers);
         }), $limits);
     }

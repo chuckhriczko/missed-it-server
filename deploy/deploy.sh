@@ -34,6 +34,8 @@ failed() {
     trap - EXIT
     if (( result != 0 )); then
         echo "Deployment failed during: $stage." >&2
+        # Best effort: Logalyzer's "Server" channel records the failure (nothing is sent without its settings).
+        php artisan monitor:deployed --failed="$stage" --no-interaction >/dev/null 2>&1 || true
         [[ -z $backup_dir ]] || echo "Backup directory (check for a completed database.sqlite): $backup_dir" >&2
         if (( maintenance_started )); then
             echo 'Maintenance mode has been requested; inspect the app before reopening it.' >&2
@@ -87,4 +89,5 @@ if ! health_status=$(curl --silent --show-error --connect-timeout 5 --max-time 2
     php artisan down --retry=60 --no-interaction
     exit 1
 fi
+php artisan monitor:deployed --commit="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)" --no-interaction || true
 echo "Deployment complete. Health check passed: $health_url"

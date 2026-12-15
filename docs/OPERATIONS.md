@@ -80,8 +80,12 @@ copy do not silently change this app.
 Configure `LOGALYZER_URL`, `LOGALYZER_TOKEN`, and optionally
 `LOGALYZER_PROJECT_ID` in `.env`. The active channel uses `App\Logging\CreateLogalyzerLogger`, with the same
 connection settings as game error reports. The log group defaults to
-**Missed It · Puzzle Garden server** (`LOGALYZER_LOG_NAME`);
-this is a distinct log group, not a newly provisioned project. Info and above (`LOGALYZER_LEVEL`)
+**Nearly Home** (`LOGALYZER_LOG_NAME`, or the base name `LOGALYZER_APP_NAME`);
+this is a distinct log group, not a newly provisioned project. The other standard
+channels are **Nearly Home Exceptions**, **Nearly Home Server** (`monitor:health`
+every minute from the scheduler, `monitor:deployed` from `deploy/deploy.sh`, and the
+optional `LOGALYZER_HEARTBEAT_URL` ping) and **Nearly Home Frontend** (the game); see
+"Logalyzer channels" in `docs/API.md`. Info and above (`LOGALYZER_LEVEL`)
 are buffered and flushed at Laravel termination or process shutdown. Transport
 failures are contained and leave the local daily record intact; delivery is
 best-effort, with a one-second timeout and no retries by default. No credentials

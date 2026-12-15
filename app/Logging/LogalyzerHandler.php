@@ -13,7 +13,10 @@ class LogalyzerHandler extends AbstractProcessingHandler
     {
         if ($this->sending) return;
         $context = $record->context;
-        $entry = ['severity' => strtolower($record->level->getName()), 'message' => mb_substr($record->message, 0, 10000), 'occurred_at' => $record->datetime->format(DATE_ATOM), 'section' => 'Server'];
+        // A record can name its section (for example "Leaderboard" or "Rate limit") so it can be filtered in Logalyzer.
+        $section = is_string($context['section'] ?? null) && $context['section'] !== '' ? mb_substr($context['section'], 0, 50) : 'Server';
+        unset($context['section']);
+        $entry = ['severity' => strtolower($record->level->getName()), 'message' => mb_substr($record->message, 0, 10000), 'occurred_at' => $record->datetime->format(DATE_ATOM), 'section' => $section];
         if (($e = $context['exception'] ?? null) instanceof Throwable) {
             unset($context['exception']);
             $entry['source_file'] = mb_substr(str_replace(base_path().DIRECTORY_SEPARATOR, '', $e->getFile()), 0, 500);
@@ -32,7 +35,7 @@ class LogalyzerHandler extends AbstractProcessingHandler
         if ($this->buffer === [] || $this->sending) return;
         [$entries, $this->buffer] = [$this->buffer, []];
         $this->sending = true;
-        try { Logalyzer::send(config('services.logalyzer.server_log'), config('services.logalyzer.environment'), 'laravel', $entries); }
+        try { Logalyzer::send(Logalyzer::channel('app'), config('services.logalyzer.environment'), 'laravel', $entries); }
         finally { $this->sending = false; }
     }
     public function close(): void { $this->flush(); parent::close(); }

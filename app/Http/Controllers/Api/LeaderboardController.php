@@ -40,7 +40,7 @@ class LeaderboardController extends Controller
             });
             $accepted++;
         }
-        if ($rejected) \Illuminate\Support\Facades\Log::warning('Scores above ceiling', ['player' => $user->id, 'rooms' => $rejected]);
+        if ($rejected) \Illuminate\Support\Facades\Log::warning('Scores above ceiling', ['player' => $user->id, 'rooms' => $rejected, 'section' => 'Leaderboard']);
         return response()->json(['accepted' => $accepted, 'rejected' => $rejected])->header('Cache-Control', 'no-store');
     }
 

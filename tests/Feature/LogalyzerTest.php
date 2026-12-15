@@ -31,7 +31,7 @@ class LogalyzerTest extends TestCase
         Http::assertSent(function (Sent $r) {
             $e = $r['entries'][0];
             return $r->url() === 'https://logalyzer.test/api/ingest/entries' && $r->hasHeader('Authorization', 'Bearer tok_test')
-                && $r['log_name'] === 'Missed It · Game' && $r['environment'] === 'production' && $r['log_type'] === 'godot'
+                && $r['log_name'] === 'Nearly Home Frontend' && $r['environment'] === 'production' && $r['log_type'] === 'godot'
                 && $e['severity'] === 'error' && $e['section'] === 'Game' && $e['source_file'] === 'Board.cs' && $e['line_number'] === 12
                 && $e['context']['device'] === 'Pixel 7' && $e['context']['count'] === 3 && $e['context']['trace'] === 'at Board.Shoot()'
                 && !array_key_exists('ip', $e['context']) && isset($e['occurred_at']);
@@ -70,7 +70,7 @@ class LogalyzerTest extends TestCase
         Http::assertSentCount(1);
         Http::assertSent(function (Sent $r) {
             [$info, $error] = $r['entries'];
-            return $r['log_name'] === 'Missed It · Puzzle Garden server' && $r['log_type'] === 'laravel'
+            return $r['log_name'] === 'Nearly Home' && $r['log_type'] === 'laravel'
                 && $info['severity'] === 'info' && $info['context']['title'] === 'Around the bumper'
                 && $error['severity'] === 'error' && $error['context']['exception'] === RuntimeException::class
                 && str_ends_with($error['source_file'], 'LogalyzerTest.php') && $error['line_number'] > 1 && $error['section'] === 'Server';
@@ -103,6 +103,6 @@ class LogalyzerTest extends TestCase
         Log::spy();
         for ($i = 0; $i < 3; $i++) $this->postJson('/api/v1/players', ['name' => "P$i"])->assertCreated();
         $this->postJson('/api/v1/players', ['name' => 'P3'])->assertTooManyRequests()->assertHeader('Retry-After');
-        Log::shouldHaveReceived('notice')->with('New players rate-limited', ['route' => 'POST api/v1/players']);
+        Log::shouldHaveReceived('notice')->with('New players rate-limited', ['route' => 'POST api/v1/players', 'section' => 'Rate limit']);
     }
 }

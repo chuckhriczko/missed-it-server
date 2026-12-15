@@ -33,7 +33,7 @@ class ReportController extends Controller
             'context' => $context + array_filter(['count' => $e['count'] ?? null, 'trace' => $e['trace'] ?? null], fn ($v) => $v !== null),
         ], fn ($v) => $v !== null), $data['entries']);
         $forward = Logalyzer::configured();
-        if ($forward) defer(fn () => Logalyzer::send(config('services.logalyzer.game_log'), $data['environment'], 'godot', $entries));
+        if ($forward) defer(fn () => Logalyzer::send(Logalyzer::channel('frontend'), $data['environment'], 'godot', $entries));
         return response()->json(['accepted' => count($entries), 'forwarded' => $forward], 202);
     }
 }

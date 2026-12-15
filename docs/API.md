@@ -56,6 +56,7 @@ All paths below are relative to `/api/v1`. `{id}` is the UUID `data.id` returned
 | POST | `/puzzles` | Bearer, `puzzles:write` ability | Publish puzzle; return metadata/share URL |
 | DELETE | `/puzzles/{id}` | Bearer, `puzzles:write` ability | Remove an owned puzzle (`204`) |
 | POST | `/reports` | Public | Game error reports, forwarded to Logalyzer (`202`) |
+| POST | `/logs` | Public, or Bearer to add the player's id | Game log entries, forwarded to Logalyzer's game channel (`202`) |
 
 ## Game error reports
 
@@ -76,6 +77,51 @@ All paths below are relative to `/api/v1`. `{id}` is the UUID `data.id` returned
 - `entries`: 1–20, each `warning`, `error` or `critical`, message up to 2,000 characters, trace up to 4,000. `count` is how many times the game saw that error.
 - The reply is `202` with `accepted` and `forwarded` (false when Logalyzer isn't configured). Bad input is `422`.
 - Limited to 10 a minute and 200 a day per IP address.
+- They arrive in the **Nearly Home Frontend** channel (see "Logalyzer channels" below).
+
+## Game logs
+
+`POST /api/v1/logs` takes the game's own log entries: notable events and problems the game decides to note, with a short context. It forwards them to Logalyzer with the server's token, like `/reports`, and stores nothing here. The game never holds a Logalyzer token. Errors that Godot or C# raise go to `/reports` instead.
+
+A player token is optional. Without one, the entry is anonymous. With a valid one (`Authorization: Bearer <token>`, from `POST /players`), the server adds the player's numeric id as `player_id`. An invalid or expired token isn't refused: the entry is sent as anonymous.
+
+```json
+{
+  "channel": "frontend",
+  "environment": "production",
+  "context": {"version": "0.229.0", "platform": "Android", "os_version": "15", "device": "Pixel 7", "engine": "4.7.2-stable (official)", "screen": "1080x2400", "scene": "Space Earth 3"},
+  "entries": [
+    {"severity": "notice", "message": "Leaderboard refused scores", "section": "Leaderboard", "occurred_at": "2026-12-15T11:21:13Z", "context": {"code": 422, "rooms": 2}}
+  ]
+}
+```
+
+- `channel`: optional. The only channel the game may write to is `frontend`, which is also the default. The server's own channels can't be named here.
+- `environment`: `production` or `development`.
+- `context`: optional. Only the keys shown are kept, each a short string, and anything else is dropped. The values are the same as for `/reports`.
+- `entries`: 1–20 per request.
+  - `severity`: one of `info`, `notice`, `warning`, `error` or `critical`.
+  - `message`: up to 1,000 characters.
+  - `section`: optional, up to 40 letters, digits, spaces, dots, dashes or underscores. The default is `Game`.
+  - `occurred_at`: optional. A time in the future, or more than seven days old, is replaced with the time the server received the entry.
+  - `context`: optional, at most 12 keys and 2,048 bytes of JSON. Keys are lowercase (`^[a-z][a-z0-9_]{0,39}$`). Values are numbers, `true`/`false`, `null`, or text of up to 200 characters. Nested objects are refused.
+- **What is stripped before forwarding:**
+  - Context keys that could hold personal or secret data are dropped. These include any key with a part such as `token`, `password`, `secret`, `auth`, `cookie`, `session`, `email`, `phone`, `ip`, `address`, `serial`, `uuid`, `location` or `purchase`, and device, install, account or player ids.
+  - Email addresses, bearer and Sanctum tokens, long secrets and IP addresses in messages and text values are masked, for example `[email]`.
+  - The caller's address, user agent and request body are never forwarded.
+- The reply is `202` with `accepted` and `forwarded`. `forwarded` is false when Logalyzer isn't configured. Bad input is `422`.
+- **Rate limits:** with a token, 6 a minute and 300 a day per player. Every request also counts toward 12 a minute and 500 a day per IP address. A `429` is logged to the server's own channel as "Game logs rate-limited", without the address.
+
+## Logalyzer channels
+
+The server sends to four Logalyzer log groups, named the way the other sites name theirs (Chain Reaction uses `<App>`, `<App> Exceptions`, `<App> Server` and `<App> Frontend`). Logalyzer creates each group the first time an entry arrives for it. Set `LOGALYZER_APP_NAME` to change the base name (the default is `Nearly Home`), or override a single group with its own variable.
+
+| Channel | Log group | What goes there | Override |
+| --- | --- | --- | --- |
+| app | Nearly Home | The Laravel log stack, `info` and above. This includes player and puzzle events, puzzle refusals, rate-limit hits (section `Rate limit`) and leaderboard ceiling rejections (section `Leaderboard`). | `LOGALYZER_LOG_NAME` |
+| exceptions | Nearly Home Exceptions | Each reported exception, with the route, route name and player id, sent after the response. It includes no address, query string or body. | `LOGALYZER_EXCEPTIONS_LOG_NAME` |
+| server | Nearly Home Server | `monitor:health` every minute (database, storage, disk, load, memory), and `monitor:deployed` after each deploy or failed deploy. If `LOGALYZER_HEARTBEAT_URL` is set, the heartbeat monitor is pinged after each health entry. | `LOGALYZER_SERVER_LOG_NAME` |
+| frontend | Nearly Home Frontend | The game: `/reports` and `/logs`. | `LOGALYZER_GAME_LOG_NAME` |
 
 ## Share from the game without an account
 

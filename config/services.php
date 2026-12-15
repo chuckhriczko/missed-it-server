@@ -43,8 +43,22 @@ return [
         'timeout' => max(0.1, min(5.0, (float) env('LOGALYZER_TIMEOUT', 1))),
         'project_id' => env('LOGALYZER_PROJECT_ID'),
         'environment' => env('LOGALYZER_ENVIRONMENT', env('APP_ENV', 'production')),
-        'server_log' => env('LOGALYZER_LOG_NAME', 'Missed It · Puzzle Garden server'),
-        'game_log' => env('LOGALYZER_GAME_LOG_NAME', 'Missed It · Game'),
+        // The standard channels, named like the other sites' (Chain Reaction): "<App>", "<App> Exceptions",
+        // "<App> Server" and "<App> Frontend". Logalyzer creates each log group on its first entry.
+        'channels' => [
+            // The Laravel log stack (info and above): sharing events, refusals, rate-limit hits, ceiling rejections.
+            'app' => env('LOGALYZER_LOG_NAME', env('LOGALYZER_APP_NAME', 'Nearly Home')),
+            // Unhandled exceptions, with the route and player but no address or request body.
+            'exceptions' => env('LOGALYZER_EXCEPTIONS_LOG_NAME', env('LOGALYZER_APP_NAME', 'Nearly Home').' Exceptions'),
+            // Host health every minute, deploys and the heartbeat.
+            'server' => env('LOGALYZER_SERVER_LOG_NAME', env('LOGALYZER_APP_NAME', 'Nearly Home').' Server'),
+            // The game: error reports (/api/v1/reports) and game logs (/api/v1/logs).
+            'frontend' => env('LOGALYZER_GAME_LOG_NAME', env('LOGALYZER_APP_NAME', 'Nearly Home').' Frontend'),
+        ],
+        // Channels the game may name in POST /api/v1/logs. The others are the server's own.
+        'client_channels' => ['frontend'],
+        // Optional Logalyzer heartbeat monitor ping URL; monitor:health pings it after each report.
+        'heartbeat_url' => env('LOGALYZER_HEARTBEAT_URL'),
     ],
 
 ];

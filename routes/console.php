@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('garden:backup')->dailyAt('02:15')->timezone('UTC')->withoutOverlapping(120);
 Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('02:45')->timezone('UTC')->withoutOverlapping();
+// Logalyzer's "Server" channel and heartbeat. It does nothing until LOGALYZER_URL and LOGALYZER_TOKEN are set.
+Schedule::command('monitor:health')->everyMinute()->withoutOverlapping(5);
 
 Artisan::command('garden:examples', function (PuzzleDocument $parser) {
     $author = User::firstOrCreate(['email'=>'studio-examples@missed-it.invalid'], ['name'=>'Studio examples','password'=>Str::random(64)]);
