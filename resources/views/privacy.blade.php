@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · Nearly Home</title>
+<style>
+body{margin:0;background:#0c0a21;color:#e9e6ff;font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:40px 22px 64px}
+h1{font-size:2rem;margin:0 0 4px}h2{font-size:1.2rem;margin:32px 0 8px;color:#f2cd7d}
+p,li{color:#d6d2f2}a{color:#b8acff}.muted{color:#9c97c4;font-size:.95rem}ul{padding-left:22px}
+</style>
+</head>
+<body><main>
+<h1>Nearly Home privacy policy</h1>
+<p class="muted">Last updated {{ config('privacy.updated') }}</p>
+
+<p>Nearly Home is a puzzle game made by Double Dog Guy. It has no ads, no advertising or analytics SDKs, and no tracking. We don't sell or share your data. This page explains the little the game does send, and why.</p>
+
+<h2>What stays on your phone</h2>
+<p>Your progress, settings and stars are saved on your device only. Uninstalling the game deletes them.</p>
+
+<h2>Leaderboards (optional)</h2>
+<p>If you open the Leaderboard and choose to join, the game sends our server:</p>
+<ul>
+<li>the public name you pick (please don't use your real name);</li>
+<li>your best score and stars for each room and difficulty, and the game version.</li>
+</ul>
+<p>The server gives your phone a random access key so later scores count for the same name. It doesn't ask for your email, account, contacts, location or device ID. Your name and scores are shown publicly on the leaderboards. If you never join, nothing is sent.</p>
+
+<h2>Error reports</h2>
+<p>To fix crashes, the game sends error reports: the error message and where in the code it happened, the game version, platform, OS version, device model, screen size and the room you were in. Crash reports carry no name, account, ID or address. A few other problem notes the game writes itself include your leaderboard player number if you've joined, so we can see which scores a problem affected. These are on by default; turn them off any time in <strong>Settings → Privacy → Send error reports</strong>, and nothing more is sent.</p>
+
+<h2>Purchases</h2>
+<p>The full game is a one-time purchase through Google Play. Google handles the payment under its own privacy policy; we never see your payment details. The game only learns whether you own the full game.</p>
+
+<h2>Our server</h2>
+<p>Our server sees your phone's IP address when the game connects, as every website does. It's used briefly to stop abuse, such as score flooding, and isn't stored with your name or scores. Server logs hide addresses and access keys. Everything is sent over HTTPS.</p>
+
+<h2>Keeping and deleting your data</h2>
+<p>Leaderboard names and scores are kept while the leaderboards run. Error reports are kept only as long as we need them to fix problems. To have your leaderboard name and scores deleted, contact us with the name you used.</p>
+
+<h2>Children</h2>
+<p>The game doesn't ask for personal information. The leaderboard name is the only thing a player types in. Offensive names are refused, and we hide any name that looks like a real name or contact details.</p>
+
+<h2>Contact</h2>
+@if (config('privacy.contact'))
+<p>Questions or deletion requests: <a href="mailto:{{ config('privacy.contact') }}">{{ config('privacy.contact') }}</a></p>
+@else
+<p>Questions or deletion requests: use the contact email on the game's Google Play page.</p>
+@endif
+<p>If this policy changes, we'll update this page and the date at the top.</p>
+</main></body></html>

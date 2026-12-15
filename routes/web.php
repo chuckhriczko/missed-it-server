@@ -4,6 +4,7 @@ use App\Http\Controllers\PuzzleController;
 use Illuminate\Support\Facades\Route;
 Route::get('/', [PuzzleController::class, 'index'])->name('puzzles.index');
 Route::view('/how-to-play', 'guide')->name('guide');
+Route::view('/privacy', 'privacy')->name('privacy');
 Route::middleware('guest')->group(function () {
     Route::view('/register', 'auth.form', ['register' => true])->name('register');
     Route::view('/login', 'auth.form', ['register' => false])->name('login');
