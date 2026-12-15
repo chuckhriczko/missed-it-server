@@ -11,6 +11,20 @@ Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('02:45')->timezon
 // Logalyzer's "Server" channel and heartbeat. It does nothing until LOGALYZER_URL and LOGALYZER_TOKEN are set.
 Schedule::command('monitor:health')->everyMinute()->withoutOverlapping(5);
 
+// Logalyzer creates a log group on its first entry: this sends one notice to each standard channel so all four exist.
+Artisan::command('logalyzer:channels', function () {
+    if (! \App\Services\Logalyzer::configured()) { $this->error('Set LOGALYZER_URL and LOGALYZER_TOKEN first.'); return 1; }
+    $types = ['app' => 'laravel', 'exceptions' => 'laravel', 'server' => 'system', 'frontend' => 'godot'];
+    $failed = 0;
+    foreach (config('services.logalyzer.channels') as $key => $name) {
+        $ok = \App\Services\Logalyzer::send($name, config('services.logalyzer.environment'), $types[$key] ?? 'laravel',
+            [['severity' => 'notice', 'message' => 'Channel ready', 'section' => 'Setup', 'occurred_at' => now()->toIso8601String(), 'context' => ['channel' => $key]]]);
+        $this->line(($ok ? 'ok      ' : 'FAILED  ').$name);
+        $failed += $ok ? 0 : 1;
+    }
+    return $failed ? 1 : 0;
+})->purpose('Create the four standard Logalyzer channels by sending one notice to each');
+
 Artisan::command('garden:examples', function (PuzzleDocument $parser) {
     $author = User::firstOrCreate(['email'=>'studio-examples@missed-it.invalid'], ['name'=>'Studio examples','password'=>Str::random(64)]);
     foreach (glob(resource_path('examples/*.json')) as $file) {

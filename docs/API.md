@@ -123,6 +123,8 @@ The server sends to four Logalyzer log groups, named the way the other sites nam
 | server | Nearly Home Server | `monitor:health` every minute (database, storage, disk, load, memory), and `monitor:deployed` after each deploy or failed deploy. If `LOGALYZER_HEARTBEAT_URL` is set, the heartbeat monitor is pinged after each health entry. | `LOGALYZER_SERVER_LOG_NAME` |
 | frontend | Nearly Home Frontend | The game: `/reports` and `/logs`. | `LOGALYZER_GAME_LOG_NAME` |
 
+To create all four groups at once on a configured server, run `php artisan logalyzer:channels`. It sends one "Channel ready" notice to each group and prints `ok` or `FAILED` per group. To set up the heartbeat, create a Heartbeat monitor in Logalyzer's dashboard, for example "Nearly Home Server" expecting a ping every minute. Put its ping URL in `LOGALYZER_HEARTBEAT_URL`, then run `php artisan config:cache`.
+
 ## Share from the game without an account
 
 The game's **Share online** uses name-only players, so players never need a website account:

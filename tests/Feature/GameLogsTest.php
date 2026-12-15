@@ -180,6 +180,16 @@ class GameLogsTest extends TestCase
         Http::assertSent(fn (Sent $r) => $r['entries'][0]['message'] === 'Deployment failed during: database migration' && $r['entries'][0]['severity'] === 'error');
     }
 
+    public function test_channels_command_creates_all_four_standard_channels(): void
+    {
+        $this->configure();
+        $this->artisan('logalyzer:channels')->assertSuccessful();
+        $names = Http::recorded()->map(fn ($p) => $p[0]['log_name'])->sort()->values()->all();
+        $this->assertSame(['Nearly Home', 'Nearly Home Exceptions', 'Nearly Home Frontend', 'Nearly Home Server'], $names);
+        config(['services.logalyzer.url' => '']);
+        $this->artisan('logalyzer:channels')->assertFailed();
+    }
+
     public function test_health_is_scheduled_every_minute(): void
     {
         $event = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())->first(fn ($e) => str_contains($e->command ?? '', 'monitor:health'));
