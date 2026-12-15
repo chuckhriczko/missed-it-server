@@ -5,7 +5,7 @@ return [
     'cinder-01' => 1500,
     'cinder-02' => 6900,
     'cinder-03' => 1350,
-    'cinder-04' => 1900,
+    'cinder-04' => 5500,
     'cinder-05' => 22200,
     'cinder-06' => 2250,
     'cinder-07' => 7050,
