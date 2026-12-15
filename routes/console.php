@@ -23,3 +23,15 @@ Artisan::command('garden:examples', function (PuzzleDocument $parser) {
     }
     $this->info('Studio example templates are available. Existing examples were preserved.');
 })->purpose('Add three optional Puzzle Studio example templates');
+
+// Leaderboard moderation: keep a player's name off (or put it back on) Nearly Home's global boards. Their scores are kept.
+Artisan::command('board:hide {player : user id or exact name} {--show : put the player back on the boards}', function () {
+    $key = $this->argument('player');
+    $users = ctype_digit($key) ? User::whereKey((int) $key)->get() : User::where('name', $key)->get();
+    if ($users->isEmpty()) { $this->error("No player matches “{$key}”."); return 1; }
+    foreach ($users as $user) {
+        $user->forceFill(['hidden_from_boards' => ! $this->option('show')])->save();
+        $this->info(($this->option('show') ? 'Showing ' : 'Hiding ')."#{$user->id} {$user->name}");
+    }
+    return 0;
+})->purpose('Hide a player from the leaderboards, or show them again with --show');

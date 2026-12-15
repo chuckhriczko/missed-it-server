@@ -10,7 +10,14 @@ use Illuminate\Support\Str;
 class PlayerController extends Controller
 {
     public const EMAIL_DOMAIN = 'players.missedit.invalid';
-    private static function nameRules(): array { return ['name' => ['required', 'string', 'max:40', 'regex:/\S/']]; }
+    // Names appear on the public leaderboards, so a short blocked-word list (config/leaderboard.php) applies too; board:hide covers the rest.
+    private static function nameRules(): array
+    {
+        return ['name' => ['required', 'string', 'max:40', 'regex:/\S/', function (string $attribute, mixed $value, \Closure $fail) {
+            $plain = preg_replace('/[^a-z]/', '', strtr(strtolower((string) $value), ['0' => 'o', '1' => 'i', '3' => 'e', '4' => 'a', '5' => 's', '7' => 't', '@' => 'a', '$' => 's']));
+            foreach (config('leaderboard.blocked_names', []) as $word) if (str_contains($plain, $word)) { $fail('Please choose a different name.'); return; }
+        }]];
+    }
     public function store(Request $request, GameTokens $tokens)
     {
         $data = $request->validate(self::nameRules());
@@ -18,6 +25,15 @@ class PlayerController extends Controller
         $token = $tokens->issue($user, 'Puzzle Studio');
         \Illuminate\Support\Facades\Log::info('Player created', ['player' => $user->name]);
         return response()->json(['token_type' => 'Bearer', 'token' => $token->plainTextToken, 'expires_at' => $token->accessToken->expires_at->toIso8601String(), 'name' => $user->name], 201)
+            ->header('Cache-Control', 'no-store');
+    }
+    // A fresh 90-day token for a player whose current one is still valid, so a long-time player keeps their name and scores.
+    public function refresh(Request $request, GameTokens $tokens)
+    {
+        $user = $request->user();
+        $request->user()->currentAccessToken()->delete();
+        $token = $tokens->issue($user, 'Nearly Home');
+        return response()->json(['token_type' => 'Bearer', 'token' => $token->plainTextToken, 'expires_at' => $token->accessToken->expires_at->toIso8601String(), 'name' => $user->name])
             ->header('Cache-Control', 'no-store');
     }
     public function rename(Request $request)

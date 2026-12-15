@@ -36,6 +36,8 @@ class AppServiceProvider extends ServiceProvider
             $puzzle = $r->route('puzzle');
             return self::noted([Limit::perDay(1)->by('c:'.$r->ip().':'.(is_object($puzzle) ? $puzzle->slug : (string) $puzzle)), Limit::perHour(60)->by('h:'.$r->ip())], 'Puzzle clears rate-limited');
         });
+        // Leaderboard scores: the game sends room bests in batches after each room, so a few a minute is plenty.
+        RateLimiter::for('score-submit', fn (Request $r) => self::noted([Limit::perMinute(20)->by('s:'.$r->user()->id), Limit::perHour(300)->by('h:'.$r->ip())], 'Score submissions rate limited'));
         RateLimiter::for('token-create', fn (Request $r) => Limit::perMinute(5)->by($r->user()->id));
     }
 

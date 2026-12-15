@@ -1,0 +1,132 @@
+<?php
+namespace Tests\Feature;
+use App\Models\Score;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+class LeaderboardApiTest extends TestCase
+{
+    use RefreshDatabase;
+    private function bearer(string $token): array { return ['Authorization' => 'Bearer '.$token]; }
+    private function player(string $name): string { return $this->postJson('/api/v1/players', ['name' => $name])->assertCreated()->json('token'); }
+    private function submit(string $token, array $scores)
+    {
+        return $this->postJson('/api/v1/scores', ['game_version' => '0.227.0', 'scores' => $scores], $this->bearer($token));
+    }
+    private function forget(): void { $this->app['auth']->forgetGuards(); }
+
+    public function test_a_player_submits_bests_and_tops_the_board(): void
+    {
+        $fern = $this->player('Fern');
+        $this->submit($fern, [
+            ['room' => 'cinder-01', 'difficulty' => 'standard', 'score' => 300, 'stars' => 2],
+            ['room' => 'cinder-02', 'difficulty' => 'expert', 'score' => 500, 'stars' => 3],
+        ])->assertOk()->assertJsonPath('accepted', 2)->assertJsonPath('rejected', []);
+        $this->forget();
+        $this->getJson('/api/v1/leaderboards/overall')->assertOk()
+            ->assertJsonPath('players', 1)->assertJsonPath('data.0.name', 'Fern')->assertJsonPath('data.0.score', 800)->assertJsonPath('data.0.rooms', 2)
+            ->assertJsonPath('me', null);
+    }
+
+    public function test_only_the_best_result_per_room_is_kept(): void
+    {
+        $fern = $this->player('Fern');
+        $this->submit($fern, [['room' => 'cinder-01', 'difficulty' => 'standard', 'score' => 400, 'stars' => 2]])->assertOk();
+        $this->submit($fern, [['room' => 'cinder-01', 'difficulty' => 'standard', 'score' => 250, 'stars' => 3]])->assertOk();
+        $best = Score::sole();
+        $this->assertSame(400, $best->score);
+        $this->assertSame(3, $best->stars);
+    }
+
+    public function test_ranked_combines_standard_and_expert_and_cruise_is_separate(): void
+    {
+        $fern = $this->player('Fern');
+        $this->submit($fern, [
+            ['room' => 'cinder-01', 'difficulty' => 'standard', 'score' => 300, 'stars' => 2],
+            ['room' => 'cinder-01', 'difficulty' => 'expert', 'score' => 450, 'stars' => 3],
+            ['room' => 'cinder-01', 'difficulty' => 'cruise', 'score' => 600, 'stars' => 3],
+        ])->assertOk();
+        $this->forget();
+        $this->getJson('/api/v1/leaderboards/cinder-01')->assertJsonPath('data.0.score', 450);
+        $this->getJson('/api/v1/leaderboards/cinder-01?field=cruise')->assertJsonPath('data.0.score', 600);
+        $this->getJson('/api/v1/leaderboards/overall?field=nope')->assertNotFound();
+    }
+
+    public function test_chapter_boards_only_count_that_chapter(): void
+    {
+        $fern = $this->player('Fern');
+        $this->submit($fern, [
+            ['room' => 'cinder-01', 'difficulty' => 'standard', 'score' => 300, 'stars' => 2],
+            ['room' => 'ring-01', 'difficulty' => 'standard', 'score' => 200, 'stars' => 1],
+        ])->assertOk();
+        $this->forget();
+        $this->getJson('/api/v1/leaderboards/cinder')->assertJsonPath('data.0.score', 300);
+        $this->getJson('/api/v1/leaderboards/ring')->assertJsonPath('data.0.score', 200);
+        $this->getJson('/api/v1/leaderboards/overall')->assertJsonPath('data.0.score', 500);
+        $this->getJson('/api/v1/leaderboards/pluto')->assertNotFound();
+    }
+
+    public function test_the_signed_in_player_sees_their_own_rank(): void
+    {
+        $fern = $this->player('Fern');
+        $moss = $this->player('Moss');
+        $this->submit($fern, [['room' => 'cinder-01', 'difficulty' => 'standard', 'score' => 500, 'stars' => 3]])->assertOk();
+        $this->forget();
+        $this->submit($moss, [['room' => 'cinder-01', 'difficulty' => 'standard', 'score' => 300, 'stars' => 2]])->assertOk();
+        $this->forget();
+        $this->getJson('/api/v1/leaderboards/overall?limit=1', $this->bearer($moss))->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Fern')
+            ->assertJsonPath('me.rank', 2)->assertJsonPath('me.score', 300)->assertJsonPath('players', 2);
+    }
+
+    public function test_impossible_and_unknown_scores_are_refused(): void
+    {
+        $fern = $this->player('Fern');
+        $ceiling = config('leaderboard.rooms')['cinder-01'];
+        $this->submit($fern, [
+            ['room' => 'cinder-01', 'difficulty' => 'standard', 'score' => $ceiling + 1, 'stars' => 3],
+            ['room' => 'cinder-02', 'difficulty' => 'standard', 'score' => 100, 'stars' => 1],
+        ])->assertOk()->assertJsonPath('accepted', 1)->assertJsonPath('rejected', ['cinder-01']);
+        $this->submit($fern, [['room' => 'pluto-01', 'difficulty' => 'standard', 'score' => 1, 'stars' => 1]])->assertUnprocessable();
+        $this->submit($fern, [['room' => 'cinder-01', 'difficulty' => 'easy', 'score' => 1, 'stars' => 1]])->assertUnprocessable();
+        $this->submit($fern, [['room' => 'cinder-01', 'difficulty' => 'standard', 'score' => 1, 'stars' => 4]])->assertUnprocessable();
+        $this->assertSame(1, Score::count());
+    }
+
+    public function test_submitting_needs_a_player_token(): void
+    {
+        $this->postJson('/api/v1/scores', ['scores' => [['room' => 'cinder-01', 'difficulty' => 'standard', 'score' => 1, 'stars' => 1]]])->assertUnauthorized();
+    }
+
+    public function test_hidden_players_keep_scores_but_leave_the_board(): void
+    {
+        $fern = $this->player('Fern');
+        $this->submit($fern, [['room' => 'cinder-01', 'difficulty' => 'standard', 'score' => 300, 'stars' => 2]])->assertOk();
+        $this->forget();
+        $this->artisan('board:hide', ['player' => 'Fern'])->assertSuccessful();
+        $this->getJson('/api/v1/leaderboards/overall')->assertJsonPath('players', 0)->assertJsonCount(0, 'data');
+        $this->artisan('board:hide', ['player' => 'Fern', '--show' => true])->assertSuccessful();
+        $this->getJson('/api/v1/leaderboards/overall')->assertJsonPath('data.0.name', 'Fern');
+        $this->assertSame(1, Score::count());
+    }
+
+    public function test_blocked_names_are_refused(): void
+    {
+        $word = config('leaderboard.blocked_names')[0];
+        $this->postJson('/api/v1/players', ['name' => 'x'.strtoupper($word).'x'])->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->postJson('/api/v1/players', ['name' => 'Fern'])->assertCreated();
+    }
+
+    public function test_a_player_can_refresh_their_token_and_keep_their_scores(): void
+    {
+        $fern = $this->player('Fern');
+        $this->submit($fern, [['room' => 'cinder-01', 'difficulty' => 'standard', 'score' => 300, 'stars' => 2]])->assertOk();
+        $fresh = $this->postJson('/api/v1/me/token', [], $this->bearer($fern))->assertOk()->assertJsonPath('name', 'Fern')->json('token');
+        $this->forget();
+        $this->assertNotSame($fern, $fresh);
+        $this->getJson('/api/v1/me', $this->bearer($fern))->assertUnauthorized();
+        $this->forget();
+        $this->getJson('/api/v1/leaderboards/overall', $this->bearer($fresh))->assertJsonPath('me.rank', 1);
+        $this->assertSame(1, User::count());
+    }
+}

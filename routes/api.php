@@ -1,4 +1,5 @@
 <?php
+use App\Http\Controllers\Api\LeaderboardController;
 use App\Http\Controllers\Api\PlayerController;
 use App\Http\Controllers\Api\PuzzleController;
 use App\Http\Controllers\Api\ReportController;
@@ -15,12 +16,15 @@ Route::prefix('v1')->name('api.')->group(function () {
         Route::get('/puzzles', [PuzzleController::class, 'index'])->name('puzzles.index');
         Route::get('/puzzles/{puzzle}', [PuzzleController::class, 'show'])->name('puzzles.show');
         Route::get('/puzzles/{puzzle}/download', [WebPuzzleController::class, 'download'])->name('puzzles.download');
+        Route::get('/leaderboards/{board}', [LeaderboardController::class, 'show'])->name('leaderboards.show');
         Route::post('/puzzles/{puzzle}/clears', [PuzzleController::class, 'clear'])->middleware('throttle:puzzle-clears')->name('puzzles.clears');
     });
     Route::middleware(['auth:sanctum', 'throttle:api-auth'])->group(function () {
         Route::get('/me', [TokenController::class, 'me'])->name('me');
         Route::patch('/me', [PlayerController::class, 'rename'])->middleware(CheckAbilities::class.':puzzles:write')->name('me.update');
         Route::get('/me/puzzles', [PuzzleController::class, 'index'])->name('me.puzzles');
+        Route::post('/me/token', [PlayerController::class, 'refresh'])->middleware('throttle:token-create')->name('me.token');
+        Route::post('/scores', [LeaderboardController::class, 'submit'])->middleware([CheckAbilities::class.':puzzles:write', 'throttle:score-submit'])->name('scores.store');
         Route::delete('/tokens/current', [TokenController::class, 'destroy'])->name('tokens.destroy');
         Route::post('/puzzles', [PuzzleController::class, 'store'])->middleware([CheckAbilities::class.':puzzles:write', 'throttle:puzzle-uploads'])->name('puzzles.store');
         Route::delete('/puzzles/{puzzle}', [PuzzleController::class, 'destroy'])->middleware(CheckAbilities::class.':puzzles:write')->name('puzzles.destroy');

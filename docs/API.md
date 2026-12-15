@@ -191,6 +191,18 @@ Responses contain `data`, pagination `links`, and `meta` (`current_page`, `last_
 
 `POST /puzzles/{id}/clears` takes no body and returns `{"data":{"id":"…","clears":5}}`. The game sends it once when a player lands HOME on an unchanged downloaded copy. Each address counts once per puzzle a day (a repeat gets `429`), and at most 60 clears an hour.
 
+## Nearly Home leaderboards
+
+The space game ranks players on each campaign room, each chapter and the whole campaign. Players are the same name-only players as sharing (`POST /players`); the game keeps one token for both.
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | `/scores` | Player token | Submit room bests: `{"game_version":"0.227.0","scores":[{"room":"cinder-01","difficulty":"standard","score":450,"stars":2}]}` (1–100 entries). Replies `{"accepted":n,"rejected":[rooms]}`. |
+| GET | `/leaderboards/{board}` | Optional token | `board` is `overall`, a chapter (`cinder`, `ring`, `wormhole`, `enceladus`, `daphnis`, `rhea`, `dione`, `earth`) or a room (`cinder-01`). `?field=ranked` (default; Standard and Expert together) or `cruise`, and `?limit=1..100` (default 50). Replies `{board, field, players, data:[{rank,name,score,rooms}], me}`; `me` is the caller's own rank when a token is sent. |
+| POST | `/me/token` | Player token | A fresh 90-day token that replaces the current one, so a player keeps their name and scores. The game refreshes when fewer than 30 days remain. |
+
+The server keeps each player's best score and best stars per room and difficulty. A board ranks players by the sum of their best score in each room on it; ties go to whoever reached it first. A score above the room's ceiling (`config/leaderboard-rooms.php`, generated from the game's campaign audit by `missedit/scripts/Export-ScoreCeilings.ps1`) is refused and logged. Submissions allow 20 a minute per player and 300 an hour per address. Player names are checked against `config/leaderboard.php`'s blocked words, and `php artisan board:hide <id or name>` (`--show` to undo) removes a player from every board while keeping their scores.
+
 ## Errors and limits
 
 API errors are JSON even if the client omits the `Accept` header:
