@@ -154,7 +154,7 @@ class GameLogsTest extends TestCase
     {
         $this->configure(['services.logalyzer.heartbeat_url' => 'https://heartbeat.test/api/heartbeat/nh/ping']);
         $this->artisan('monitor:health')->assertSuccessful();
-        Http::assertSent(fn (Sent $r) => str_contains($r->url(), 'logalyzer.test') && $r['log_name'] === 'Nearly Home Server' && $r['log_type'] === 'system' && $r['source_type'] === 'monitor'
+        Http::assertSent(fn (Sent $r) => str_contains($r->url(), 'logalyzer.test') && $r['log_name'] === 'Nearly Home Server' && $r['log_type'] === 'system' && $r['source_type'] === 'sdk'
             && $r['entries'][0]['section'] === 'Health' && $r['entries'][0]['context']['checks']['database'] === 'ok'
             && in_array($r['entries'][0]['severity'], ['info', 'warning', 'error'], true));
         $this->assertSame('error', \App\Console\Commands\MonitorHealth::severity(['database' => 'error', 'storage' => 'ok'], []));

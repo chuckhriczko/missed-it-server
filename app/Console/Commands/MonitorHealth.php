@@ -29,7 +29,7 @@ class MonitorHealth extends Command
         $severity = self::severity($checks, $metrics);
         $entry = ['severity' => $severity, 'message' => self::summary($checks, $metrics), 'section' => 'Health',
             'occurred_at' => now()->toIso8601String(), 'context' => ['checks' => $checks, 'host' => $metrics]];
-        $sent = Logalyzer::send(Logalyzer::channel('server'), config('services.logalyzer.environment'), 'system', [$entry], 'monitor');
+        $sent = Logalyzer::send(Logalyzer::channel('server'), config('services.logalyzer.environment'), 'system', [$entry]);
         if ($checks['database'] === 'ok' && filled($heartbeat = config('services.logalyzer.heartbeat_url'))) {
             try {
                 Http::timeout(5)->withOptions(['allow_redirects' => false])->get($heartbeat);

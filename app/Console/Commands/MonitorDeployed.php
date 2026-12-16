@@ -19,7 +19,7 @@ class MonitorDeployed extends Command
         $entry = ['severity' => $failed !== '' ? 'error' : 'notice', 'section' => 'Deploy', 'occurred_at' => now()->toIso8601String(),
             'message' => $failed !== '' ? "Deployment failed during: $failed" : 'Deployed'.($commit !== '' ? " $commit" : ''),
             'context' => array_filter(['commit' => $commit, 'failed_stage' => $failed, 'php' => PHP_VERSION])];
-        if (! Logalyzer::send(Logalyzer::channel('server'), config('services.logalyzer.environment'), 'system', [$entry], 'monitor')) {
+        if (! Logalyzer::send(Logalyzer::channel('server'), config('services.logalyzer.environment'), 'system', [$entry])) {
             $this->warn('Logalyzer is not configured or did not accept the entry.');
         }
 
