@@ -164,6 +164,31 @@ class GameLogsTest extends TestCase
         Http::assertSent(fn (Sent $r) => $r->url() === 'https://heartbeat.test/api/heartbeat/nh/ping');
     }
 
+    public function test_health_sends_only_changes_and_rare_repeats(): void
+    {
+        $this->configure(['services.logalyzer.heartbeat_url' => 'https://heartbeat.test/ping']);
+        $health = fn () => Http::recorded()->filter(fn ($p) => str_contains($p[0]->url(), 'logalyzer.test'))->count();
+        $pings = fn () => Http::recorded()->filter(fn ($p) => str_contains($p[0]->url(), 'heartbeat.test'))->count();
+        for ($i = 0; $i < 5; $i++) $this->artisan('monitor:health')->assertSuccessful();
+        $this->assertSame(1, $health(), 'Five healthy minutes send one entry');
+        $this->assertSame(5, $pings(), 'The heartbeat is pinged every minute');
+        $now = time();
+        $this->assertTrue(\App\Console\Commands\MonitorHealth::due('warning', ['severity' => 'info', 'at' => $now], $now), 'A change is sent at once');
+        $this->assertFalse(\App\Console\Commands\MonitorHealth::due('info', ['severity' => 'info', 'at' => $now - 3600], $now), 'Healthy repeats wait a day');
+        $this->assertTrue(\App\Console\Commands\MonitorHealth::due('info', ['severity' => 'info', 'at' => $now - 86400], $now));
+        $this->assertFalse(\App\Console\Commands\MonitorHealth::due('error', ['severity' => 'error', 'at' => $now - 600], $now), 'A lasting problem repeats every 15 minutes');
+        $this->assertTrue(\App\Console\Commands\MonitorHealth::due('error', ['severity' => 'error', 'at' => $now - 900], $now));
+    }
+
+    public function test_a_slow_logalyzer_does_not_fail_the_scheduled_health_check(): void
+    {
+        config(['services.logalyzer.url' => 'https://logalyzer.test', 'services.logalyzer.token' => 'tok_test']);
+        Http::fake(fn () => throw new \Illuminate\Http\Client\ConnectionException('timed out'));
+        $this->artisan('monitor:health')->assertSuccessful();
+        $this->artisan('monitor:health')->assertSuccessful();
+        Http::assertSentCount(0);
+    }
+
     public function test_health_does_nothing_without_logalyzer(): void
     {
         Http::fake();

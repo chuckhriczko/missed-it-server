@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Services\Logalyzer;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -29,7 +30,17 @@ class MonitorHealth extends Command
         $severity = self::severity($checks, $metrics);
         $entry = ['severity' => $severity, 'message' => self::summary($checks, $metrics), 'section' => 'Health',
             'occurred_at' => now()->toIso8601String(), 'context' => ['checks' => $checks, 'host' => $metrics]];
-        $sent = Logalyzer::send(Logalyzer::channel('server'), config('services.logalyzer.environment'), 'system', [$entry]);
+        // The check runs every minute, but an entry goes out only when the status changes, while a warning or error
+        // lasts (every REPEAT_PROBLEM seconds), or once a day while healthy. The heartbeat ping is what shows it's alive.
+        $last = self::lastSent();
+        if (self::due($severity, $last, time())) {
+            if (Logalyzer::send(Logalyzer::channel('server'), config('services.logalyzer.environment'), 'system', [$entry], 'sdk', 5.0)) {
+                self::remember($severity);
+            } else {
+                // Not a health failure: exiting non-zero would make the scheduler log an error (and send that too).
+                $this->warn('Logalyzer did not accept the health entry; it will be tried again next minute.');
+            }
+        }
         if ($checks['database'] === 'ok' && filled($heartbeat = config('services.logalyzer.heartbeat_url'))) {
             try {
                 Http::timeout(5)->withOptions(['allow_redirects' => false])->get($heartbeat);
@@ -41,7 +52,45 @@ class MonitorHealth extends Command
             $this->line($entry['message']);
         }
 
-        return $sent ? self::SUCCESS : self::FAILURE;
+        return self::SUCCESS;
+    }
+
+    public const REPEAT_HEALTHY = 86400, REPEAT_PROBLEM = 900;
+    private const LAST = 'monitor-health:last';
+
+    public static function due(string $severity, ?array $last, int $now): bool
+    {
+        if (! $last || ($last['severity'] ?? null) !== $severity) {
+            return true;
+        }
+
+        return $now - (int) ($last['at'] ?? 0) >= ($severity === 'info' ? self::REPEAT_HEALTHY : self::REPEAT_PROBLEM);
+    }
+
+    // Production's cache is the database; the file cache keeps this working when the database is what's down.
+    private static function store(): ?string
+    {
+        return config('cache.default') === 'database' ? 'file' : null;
+    }
+
+    private static function lastSent(): ?array
+    {
+        try {
+            $last = Cache::store(self::store())->get(self::LAST);
+
+            return is_array($last) ? $last : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    private static function remember(string $severity): void
+    {
+        try {
+            Cache::store(self::store())->forever(self::LAST, ['severity' => $severity, 'at' => time()]);
+        } catch (Throwable) {
+            // Worst case the next run sends again.
+        }
     }
 
     public static function checks(): array

@@ -10,14 +10,16 @@ class Logalyzer
     public static function configured(): bool { return filled(config('services.logalyzer.url')) && filled(config('services.logalyzer.token')); }
     // The log group for one of the standard channels in config/services.php: app, exceptions, server or frontend.
     public static function channel(string $key): string { return (string) config("services.logalyzer.channels.$key"); }
-    public static function send(string $logName, string $environment, string $logType, array $entries, string $sourceType = 'sdk'): bool
+    // $timeout overrides the configured one; web requests keep the short default, scheduled commands can wait longer.
+    public static function send(string $logName, string $environment, string $logType, array $entries, string $sourceType = 'sdk', ?float $timeout = null): bool
     {
         if (!self::configured() || $entries === []) return false;
+        $timeout ??= config('services.logalyzer.timeout');
         try {
             $body = ['log_name' => $logName, 'environment' => $environment, 'log_type' => $logType, 'source_type' => $sourceType, 'entries' => array_values($entries)];
             if (filled(config('services.logalyzer.project_id'))) $body['project_id'] = (int) config('services.logalyzer.project_id');
             return Http::withToken(config('services.logalyzer.token'))->acceptJson()
-                ->timeout(config('services.logalyzer.timeout'))->connectTimeout(config('services.logalyzer.timeout'))
+                ->timeout($timeout)->connectTimeout($timeout)
                 ->withOptions(['allow_redirects' => false])
                 ->post(rtrim(config('services.logalyzer.url'), '/').'/api/ingest/entries', $body)->successful();
         } catch (Throwable) {
