@@ -14,7 +14,7 @@ class PlayStat extends Model
     public static function fromEntry(array $context, ?string $version, string $environment): ?self
     {
         $room = $context['room'] ?? null; $outcome = $context['outcome'] ?? null; $difficulty = $context['difficulty'] ?? null;
-        if (!is_string($room) || !preg_match('/^[a-z]+-\d{2}$/', $room) || !in_array($outcome, ['cleared', 'left'], true)
+        if (!is_string($room) || !preg_match('/^[a-z]+-(\d{2}|plate|challenge|\d{4}-\d{2}-\d{2})$/', $room) || !in_array($outcome, ['cleared', 'left'], true)
             || !in_array($difficulty, ['cruise', 'standard', 'expert'], true)) return null;
         $count = fn (string $key, int $max) => max(0, min($max, (int) ($context[$key] ?? 0)));
         return self::create([

@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Score;
+use App\Services\DailyRoom;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -19,7 +20,8 @@ class LeaderboardController extends Controller
         $data = $request->validate([
             'game_version' => ['nullable', 'string', 'max:20'],
             'scores' => ['required', 'array', 'min:1', 'max:100'],
-            'scores.*.room' => ['required', 'string', Rule::in(array_keys($rooms))],
+            // A campaign room, or the room of the day ("daily-YYYY-MM-DD", Standard only) while that day is open.
+            'scores.*.room' => ['required', 'string', fn ($a, $v, $fail) => isset($rooms[$v]) || DailyRoom::open((string) $v) ? null : $fail('That room has no leaderboard.')],
             'scores.*.difficulty' => ['required', 'string', Rule::in(config('leaderboard.difficulties'))],
             'scores.*.score' => ['required', 'integer', 'min:0'],
             'scores.*.stars' => ['required', 'integer', 'min:0', 'max:3'],
@@ -28,7 +30,9 @@ class LeaderboardController extends Controller
         $accepted = 0;
         $rejected = [];
         foreach ($data['scores'] as $entry) {
-            if ($entry['score'] > $rooms[$entry['room']]) { $rejected[] = $entry['room']; continue; }
+            $daily = DailyRoom::room($entry['room']);
+            $ceiling = $daily ? ($rooms[$daily] ?? 0) : $rooms[$entry['room']];
+            if ($entry['score'] > $ceiling || ($daily && $entry['difficulty'] !== 'standard')) { $rejected[] = $entry['room']; continue; }
             DB::transaction(function () use ($user, $entry, $data) {
                 $best = Score::firstOrNew(['user_id' => $user->id, 'room' => $entry['room'], 'difficulty' => $entry['difficulty']]);
                 if ($best->exists && $best->score >= $entry['score'] && $best->stars >= $entry['stars']) return;
@@ -48,7 +52,7 @@ class LeaderboardController extends Controller
     {
         $rooms = array_keys(config('leaderboard.rooms'));
         $chapters = config('leaderboard.chapters');
-        abort_unless($board === 'overall' || in_array($board, $chapters, true) || in_array($board, $rooms, true), 404);
+        abort_unless($board === 'overall' || in_array($board, $chapters, true) || in_array($board, $rooms, true) || DailyRoom::listed($board), 404);
         $field = $request->query('field', 'ranked');
         abort_unless(isset(self::FIELDS[$field]), 404);
         $limit = min(100, max(1, (int) $request->query('limit', 50)));
@@ -79,6 +83,8 @@ class LeaderboardController extends Controller
             ->selectRaw('user_id, room, MAX(score) AS best, MAX(updated_at) AS reached')
             ->whereIn('difficulty', $difficulties)
             ->when($board !== 'overall', fn ($q) => str_contains($board, '-') ? $q->where('room', $board) : $q->where('room', 'like', $board.'-%'))
+            // Rooms of the day have their own boards and stay out of the campaign total.
+            ->when($board === 'overall', fn ($q) => $q->where('room', 'not like', 'daily-%'))
             ->groupBy('user_id', 'room');
         return DB::query()->fromSub($best, 'b')
             ->join('users', 'users.id', '=', 'b.user_id')
