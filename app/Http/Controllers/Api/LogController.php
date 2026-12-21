@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
+use App\Models\PlayStat;
 use App\Services\Logalyzer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -46,6 +47,9 @@ class LogController extends Controller
                 'context' => $client + $context + array_filter(['player_id' => $player]),
             ];
         }, $data['entries']);
+
+        // Play notes are also kept here for `stats:rooms`. They are anonymous: the game sends them without a token.
+        foreach ($data['entries'] as $e) if (($e['section'] ?? null) === 'Play') PlayStat::fromEntry($e['context'] ?? [], $client['version'] ?? null, $data['environment']);
 
         $forward = Logalyzer::configured();
         $channel = Logalyzer::channel($data['channel'] ?? 'frontend');

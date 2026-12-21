@@ -31,7 +31,7 @@ p,li{color:#d6d2f2}a{color:#b8acff}.muted{color:#9c97c4;font-size:.95rem}ul{padd
 <p>To fix crashes, the game sends error reports: the error message and where in the code it happened, the game version, platform, OS version, device model, screen size and the room you were in. Crash reports carry no name, account, ID or address. A few other problem notes the game writes itself include your leaderboard player number if you've joined, so we can see which scores a problem affected. These are on by default; turn them off any time in <strong>Settings → Privacy → Send error reports and play stats</strong>, and nothing more is sent.</p>
 
 <h2>Play stats</h2>
-<p>To find rooms that are too hard, the game also sends a short anonymous note when you clear or leave a room: the room, difficulty, how many launches and misses it took, whether you used Hint or a kit, how long it took, and your stars and score. These notes carry no name, account, ID or leaderboard number. They use the same setting, now called <strong>Send error reports and play stats</strong>.</p>
+<p>To find rooms that are too hard, the game also sends a short anonymous note when you clear or leave a room: the room, difficulty, how many launches and misses it took, whether you used Hint or a kit, how long it took, and your stars and score. These notes carry no name, account, ID or leaderboard number. We keep them for up to a year, without your device model, and then delete them. They use the same setting, now called <strong>Send error reports and play stats</strong>.</p>
 
 <h2>Purchases</h2>
 <p>The full game is a one-time purchase through Google Play. Google handles the payment under its own privacy policy; we never see your payment details. The game only learns whether you own the full game.</p>

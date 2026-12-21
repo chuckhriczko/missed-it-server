@@ -51,3 +51,6 @@ Artisan::command('board:hide {player : user id or exact name} {--show : put the 
     }
     return 0;
 })->purpose('Hide a player from the leaderboards, or show them again with --show');
+
+// Play stats are kept for a year (the privacy page says so), then deleted.
+Schedule::call(fn () => \App\Models\PlayStat::where('created_at', '<', now()->subDays(\App\Models\PlayStat::KEEP_DAYS))->delete())->name('play-stats:prune')->dailyAt('03:05')->timezone('UTC');
