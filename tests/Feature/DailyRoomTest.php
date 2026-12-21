@@ -45,6 +45,28 @@ class DailyRoomTest extends TestCase
         $this->getJson('/api/v1/leaderboards/overall')->assertOk()->assertJsonPath('data.0.score', 300);
     }
 
+    public function test_the_standard_version_has_its_own_board(): void
+    {
+        Carbon::setTestNow('2026-12-21 12:00:00'); CarbonImmutable::setTestNow('2026-12-21 12:00:00');
+        $expert = 'daily-2026-12-21'; $standard = $expert.DailyRoom::STANDARD;
+        $this->assertSame(DailyRoom::room($expert), DailyRoom::room($standard));
+        $this->assertNull(DailyRoom::room($expert.'-cruise'));
+        $this->assertNull(DailyRoom::room($standard."\n"));
+        $ceiling = config('leaderboard.rooms')[DailyRoom::room($expert)];
+        $fern = $this->player('Fern');
+        $this->submit($fern, [
+            ['room' => $expert, 'difficulty' => 'standard', 'score' => 200, 'stars' => 1],
+            ['room' => $standard, 'difficulty' => 'standard', 'score' => 400, 'stars' => 2],
+        ])->assertOk()->assertJsonPath('accepted', 2);
+        $this->submit($fern, [['room' => $standard, 'difficulty' => 'standard', 'score' => $ceiling + 1, 'stars' => 3]])->assertOk()->assertJsonPath('rejected', [$standard]);
+        $this->submit($fern, [['room' => 'daily-2026-12-19-standard', 'difficulty' => 'standard', 'score' => 10, 'stars' => 1]])->assertUnprocessable();
+        $this->app['auth']->forgetGuards();
+        $this->getJson("/api/v1/leaderboards/$expert")->assertOk()->assertJsonPath('data.0.score', 200);
+        $this->getJson("/api/v1/leaderboards/$standard")->assertOk()->assertJsonPath('data.0.score', 400)->assertJsonPath('players', 1);
+        $this->getJson('/api/v1/leaderboards/overall')->assertOk()->assertJsonPath('players', 0);
+        $this->getJson('/api/v1/leaderboards/daily-2026-09-01-standard')->assertNotFound();
+    }
+
     public function test_old_and_future_days_are_closed(): void
     {
         Carbon::setTestNow('2026-12-21 12:00:00'); CarbonImmutable::setTestNow('2026-12-21 12:00:00');

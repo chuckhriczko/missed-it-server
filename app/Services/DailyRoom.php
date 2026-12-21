@@ -4,10 +4,12 @@ use Carbon\CarbonImmutable;
 // Nearly Home's room of the day. Scores for a day go in as room "daily-YYYY-MM-DD" on Standard, and the day maps to one
 // campaign room, whose ceiling applies. The game picks the same room the same way (SpaceDaily.cs): every chapter's
 // rooms 02-09 in chapter order, stepping 37 places a day from 2026-12-01, so each room comes round once in 64 days.
-// The game adds a twist (smaller docks, no kit) that only lowers scores, so the room's own ceiling still holds.
+// Each day has two boards. The plain key is the Expert version, whose twist (smaller docks, no kit) only lowers scores.
+// "daily-YYYY-MM-DD-standard" is the Standard version (the room as designed), added after the plain key was in use, so
+// older games keep posting to the Expert board. The room's own ceiling holds for both.
 class DailyRoom
 {
-    public const EPOCH = '2026-12-01', STEP = 37, PATTERN = '/^daily-(\d{4}-\d{2}-\d{2})$/';
+    public const EPOCH = '2026-12-01', STEP = 37, STANDARD = '-standard', PATTERN = '/^daily-(\d{4}-\d{2}-\d{2})(?:-standard)?$/D';
 
     public static function rooms(): array
     {
@@ -35,14 +37,14 @@ class DailyRoom
     {
         if (self::room($key) === null) return false;
         $today = CarbonImmutable::now('UTC')->startOfDay();
-        return in_array($key, [self::key($today->subDay()), self::key($today), self::key($today->addDay())], true);
+        return in_array(substr($key, 0, 16), [self::key($today->subDay()), self::key($today), self::key($today->addDay())], true);
     }
 
     // Boards stay readable for 60 days.
     public static function listed(string $key): bool
     {
         if (self::room($key) === null) return false;
-        $day = CarbonImmutable::createFromFormat('!Y-m-d', substr($key, 6), 'UTC');
+        $day = CarbonImmutable::createFromFormat('!Y-m-d', substr($key, 6, 10), 'UTC');
         return $day->lte(CarbonImmutable::now('UTC')->addDay()) && $day->gte(CarbonImmutable::now('UTC')->subDays(60)->startOfDay());
     }
 }

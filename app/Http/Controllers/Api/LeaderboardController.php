@@ -20,7 +20,7 @@ class LeaderboardController extends Controller
         $data = $request->validate([
             'game_version' => ['nullable', 'string', 'max:20'],
             'scores' => ['required', 'array', 'min:1', 'max:100'],
-            // A campaign room, or the room of the day ("daily-YYYY-MM-DD", Standard only) while that day is open.
+            // A campaign room, or the room of the day ("daily-YYYY-MM-DD", or that with "-standard"; difficulty "standard" for both) while that day is open.
             'scores.*.room' => ['required', 'string', fn ($a, $v, $fail) => isset($rooms[$v]) || DailyRoom::open((string) $v) ? null : $fail('That room has no leaderboard.')],
             'scores.*.difficulty' => ['required', 'string', Rule::in(config('leaderboard.difficulties'))],
             'scores.*.score' => ['required', 'integer', 'min:0'],
