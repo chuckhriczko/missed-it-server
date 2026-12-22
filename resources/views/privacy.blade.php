@@ -17,7 +17,7 @@ p,li{color:#d6d2f2}a{color:#b8acff}.muted{color:#9c97c4;font-size:.95rem}ul{padd
 <p>Nearly Home is a puzzle game made by Double Dog Guy. It has no ads, no advertising or analytics SDKs, and no tracking. We don't sell or share your data. This page explains the little the game does send, and why.</p>
 
 <h2>What stays on your phone</h2>
-<p>Your progress, settings and stars are saved on your device only. Uninstalling the game deletes them.</p>
+<p>Your progress, settings and stars are saved on your device. Uninstalling the game deletes them there. If Android backup is on for your phone, Android also keeps a copy in your own Google account, so your progress and leaderboard name come back when you reinstall or change phones. We never see that copy. You can turn backup off in your phone's settings.</p>
 
 <h2>Leaderboards (optional)</h2>
 <p>If you open the Leaderboard and choose to join, the game sends our server:</p>
@@ -31,7 +31,7 @@ p,li{color:#d6d2f2}a{color:#b8acff}.muted{color:#9c97c4;font-size:.95rem}ul{padd
 <p>To fix crashes, the game sends error reports: the error message and where in the code it happened, the game version, platform, OS version, device model, screen size and the room you were in. Crash reports carry no name, account, ID or address. A few other problem notes the game writes itself include your leaderboard player number if you've joined, so we can see which scores a problem affected. These are on by default; turn them off any time in <strong>Settings → Privacy → Send error reports and play stats</strong>, and nothing more is sent.</p>
 
 <h2>Play stats</h2>
-<p>To find rooms that are too hard, the game also sends a short anonymous note when you clear or leave a room: the room, difficulty, how many launches and misses it took, whether you used Hint or a kit, how long it took, and your stars and score. These notes carry no name, account, ID or leaderboard number. We keep them for up to a year, without your device model, and then delete them. They use the same setting, now called <strong>Send error reports and play stats</strong>.</p>
+<p>To find rooms that are too hard, the game also sends a short anonymous note when you clear or leave a room: the room, difficulty, how many launches and misses it took, whether you used Hint or a kit, how long it took, and your stars and score. It also sends a note the first time you reach a few points in the game, such as finishing a planet, seeing the unlock screen or sharing a picture, with your difficulty and how many rooms and stars you had. These notes carry no name, account, ID or leaderboard number. We keep them for up to a year, without your device model, and then delete them. They use the same setting, now called <strong>Send error reports and play stats</strong>.</p>
 
 <h2>Purchases</h2>
 <p>The full game is a one-time purchase through Google Play. Google handles the payment under its own privacy policy; we never see your payment details. The game only learns whether you own the full game.</p>

@@ -54,3 +54,4 @@ Artisan::command('board:hide {player : user id or exact name} {--show : put the 
 
 // Play stats are kept for a year (the privacy page says so), then deleted.
 Schedule::call(fn () => \App\Models\PlayStat::where('created_at', '<', now()->subDays(\App\Models\PlayStat::KEEP_DAYS))->delete())->name('play-stats:prune')->dailyAt('03:05')->timezone('UTC');
+Schedule::call(fn () => \App\Models\PlayStep::where('created_at', '<', now()->subDays(\App\Models\PlayStep::KEEP_DAYS))->delete())->name('play-steps:prune')->dailyAt('03:06')->timezone('UTC');

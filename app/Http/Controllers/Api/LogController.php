@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\PlayStat;
+use App\Models\PlayStep;
 use App\Services\Logalyzer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -50,6 +51,9 @@ class LogController extends Controller
 
         // Play notes are also kept here for `stats:rooms`. They are anonymous: the game sends them without a token.
         foreach ($data['entries'] as $e) if (($e['section'] ?? null) === 'Play') PlayStat::fromEntry($e['context'] ?? [], $client['version'] ?? null, $data['environment']);
+
+        // Progress steps are kept for `stats:steps`, just as anonymously.
+        foreach ($data['entries'] as $e) if (($e['section'] ?? null) === 'Step') PlayStep::fromEntry($e['context'] ?? [], $client['version'] ?? null, $data['environment']);
 
         $forward = Logalyzer::configured();
         $channel = Logalyzer::channel($data['channel'] ?? 'frontend');
