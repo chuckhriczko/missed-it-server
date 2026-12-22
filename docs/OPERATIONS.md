@@ -44,8 +44,23 @@ includes deployment snapshots. Incomplete backups and directories with unrelated
 contents are preserved for operator review. No pruning runs after a failed backup.
 Deployment itself never prunes or restores snapshots.
 
-Off-server copying is intentionally unconfigured. These snapshots protect
-against application mistakes, but share the server's failure domain. Keep `.env`
+`garden:backup-offsite` runs at 02:30 UTC and copies every finished snapshot that
+off-server storage doesn't have yet, including deployment snapshots. It compares
+size and checksum, then removes copies older than `BACKUP_OFFSITE_KEEP_DAYS`
+(default 90). A failure is logged as an error and removes nothing. It needs
+`rclone` and `BACKUP_RCLONE_REMOTE`; without the setting it does nothing.
+
+Production uses the `missed-it` folder of the private Cloudflare R2 bucket
+`chain-reaction-backups`, shared with the Chain Reaction game. The key is in
+`~/.config/rclone/rclone.conf`. To fetch a snapshot:
+
+```bash
+rclone lsf chain-offsite:chain-reaction-backups/missed-it
+rclone copy chain-offsite:chain-reaction-backups/missed-it/<snapshot> ./restore
+php artisan garden:backup-verify "$PWD/restore/database.sqlite"
+```
+
+These backups don't include `.env`. Keep it
 and its original `APP_KEY` securely alongside your independent recovery materials.
 Do not put credentials or backups in Git or the public directory.
 
@@ -95,7 +110,7 @@ avoid logging request payloads, passwords, bearer tokens, or puzzle documents.
 After changing environment settings, run `php artisan config:cache` as `chuck`.
 The app's Logalyzer connection may reuse the existing host connection and project,
 while using its own group; use a dedicated token/project if separation is desired.
-Off-server backup and uptime-monitor configuration are independent of Logalyzer.
+Uptime-monitor configuration is independent of Logalyzer.
 
 ## SQLite and CI
 

@@ -115,7 +115,7 @@ If a deployment fails after maintenance starts, fix the reported step before run
 
 ### Scheduled maintenance and logging
 
-Daily verified backups, expired-token cleanup, database-aware `/up`, daily log rotation, and an additional Logalyzer channel are included. SQLite connections use WAL and a bounded lock timeout. GitHub Actions runs tests, compilation checks, shell syntax checks, and dependency auditing. See [docs/OPERATIONS.md](docs/OPERATIONS.md) for configuration, restore checks, and the administrator command that activates cron/logrotate. Off-server backups and external uptime alerts are intentionally unconfigured.
+Daily verified backups, expired-token cleanup, database-aware `/up`, daily log rotation, and an additional Logalyzer channel are included. SQLite connections use WAL and a bounded lock timeout. GitHub Actions runs tests, compilation checks, shell syntax checks, and dependency auditing. See [docs/OPERATIONS.md](docs/OPERATIONS.md) for configuration, restore checks, and the administrator command that activates cron/logrotate. Backups are also copied off the server when `BACKUP_RCLONE_REMOTE` is set. External uptime alerts are intentionally unconfigured.
 
 ## Verify
 
