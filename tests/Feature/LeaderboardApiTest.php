@@ -79,6 +79,27 @@ class LeaderboardApiTest extends TestCase
             ->assertJsonPath('me.rank', 2)->assertJsonPath('me.score', 300)->assertJsonPath('players', 2);
     }
 
+    public function test_tied_players_share_a_rank_on_a_room_board_only(): void
+    {
+        $tokens = [];
+        foreach (['Fern' => 500, 'Moss' => 450, 'Reed' => 450, 'Sage' => 300] as $name => $score) {
+            $tokens[$name] = $this->player($name);
+            $this->submit($tokens[$name], [['room' => 'cinder-01', 'difficulty' => 'standard', 'score' => $score, 'stars' => 2]])->assertOk();
+            $this->forget();
+            $this->travel(1)->minutes();
+        }
+        $room = $this->getJson('/api/v1/leaderboards/cinder-01', $this->bearer($tokens['Reed']))->assertOk()
+            ->assertJsonPath('me.rank', 2)->assertJsonPath('me.next', ['rank' => 1, 'score' => 500]);
+        $this->assertSame([1, 2, 2, 4], array_column($room->json('data'), 'rank'));
+        $this->forget();
+        $this->getJson('/api/v1/leaderboards/cinder-01', $this->bearer($tokens['Sage']))->assertJsonPath('me.rank', 4)->assertJsonPath('me.next', ['rank' => 2, 'score' => 450]);
+        $this->forget();
+        $this->getJson('/api/v1/leaderboards/cinder-01', $this->bearer($tokens['Fern']))->assertJsonPath('me.rank', 1)->assertJsonPath('me.next', null);
+        $this->forget();
+        $overall = $this->getJson('/api/v1/leaderboards/overall', $this->bearer($tokens['Reed']))->assertJsonPath('me.rank', 3)->assertJsonMissingPath('me.next');
+        $this->assertSame([1, 2, 3, 4], array_column($overall->json('data'), 'rank'));
+    }
+
     public function test_impossible_and_unknown_scores_are_refused(): void
     {
         $fern = $this->player('Fern');

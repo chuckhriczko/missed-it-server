@@ -59,16 +59,25 @@ class LeaderboardController extends Controller
 
         $totals = $this->totals($board, self::FIELDS[$field]);
         $top = (clone $totals)->orderByDesc('total')->orderBy('reached')->orderBy('users.id')->limit($limit)->get();
-        $entries = $top->values()->map(fn ($row, $i) => ['rank' => $i + 1, 'name' => $row->name, 'score' => (int) $row->total, 'rooms' => (int) $row->rooms]);
+        // On a room's board tied players share a rank, because many reach the same best score. Elsewhere the first to get there leads.
+        $shared = in_array($board, $rooms, true);
+        $scores = $top->map(fn ($row) => (int) $row->total)->values();
+        $entries = $top->values()->map(fn ($row, $i) => ['rank' => ($shared ? $scores->search((int) $row->total) : $i) + 1, 'name' => $row->name, 'score' => (int) $row->total, 'rooms' => (int) $row->rooms]);
 
         $me = null;
         if ($user = auth('sanctum')->user()) {
             $mine = (clone $totals)->where('users.id', $user->id)->first();
             if ($mine) {
-                $ahead = DB::query()->fromSub($totals, 't')
+                $above = fn ($score) => DB::query()->fromSub($totals, 't')->where('total', '>', $score);
+                $ahead = $shared ? $above($mine->total)->count() : DB::query()->fromSub($totals, 't')
                     ->where(fn ($q) => $q->where('total', '>', $mine->total)->orWhere(fn ($q) => $q->where('total', $mine->total)->where('reached', '<', $mine->reached)))
                     ->count();
                 $me = ['rank' => $ahead + 1, 'name' => $user->name, 'score' => (int) $mine->total, 'rooms' => (int) $mine->rooms, 'hidden' => (bool) $user->hidden_from_boards];
+                // The next score to beat in this room, and its rank.
+                if ($shared) {
+                    $next = $above($mine->total)->min('total');
+                    $me['next'] = $next === null ? null : ['rank' => $above($next)->count() + 1, 'score' => (int) $next];
+                }
             }
         }
         $players = DB::query()->fromSub($totals, 't')->count();
