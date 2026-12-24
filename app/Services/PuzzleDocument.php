@@ -17,6 +17,8 @@ class PuzzleDocument {
         if (array_diff(array_keys($d), $allowed)) $fail('Unrecognized puzzle properties. Use a version 1 Puzzle Studio export, rather than a campaign or Room Workshop file.');
         $vector = ['required', 'array:X,Y'];
         $number = ['required', 'numeric', 'between:-10000,10000'];
+        // These two are kept as the game wrote them, so only their size is checked. Real ones are a few hundred bytes.
+        $small = fn ($a, $v, $fail) => strlen((string) json_encode($v)) > 8000 ? $fail("$a is too large.") : null;
         $rules = [
             'Version' => ['required', 'integer', 'in:1'],
             'Id' => ['required', 'string', 'regex:/^[a-fA-F0-9]{32}$/D'],
@@ -102,7 +104,7 @@ class PuzzleDocument {
             'BuiltIn.Room' => ['required_with:BuiltIn','integer','between:1,80'],
             'BuiltIn.Title' => ['required_with:BuiltIn','string','max:100'],
             'BuiltIn.Fingerprint' => ['required_with:BuiltIn','string','size:64'],
-            'Boss' => ['nullable','array'], 'Gift' => ['nullable','array'],
+            'Boss' => ['nullable','array',$small], 'Gift' => ['nullable','array',$small],
         ];
         foreach (['RequiredFields','RequiredGrazes','FinishGrazes','RequiredGates','RequiredBumpers','RequiredRivers'] as $key) {
             $rules[$key] = in_array($key, ['RequiredBumpers','RequiredRivers']) ? ['nullable','array','list','max:32'] : ['present','array','list','max:32'];

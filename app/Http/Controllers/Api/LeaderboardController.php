@@ -21,7 +21,7 @@ class LeaderboardController extends Controller
             'game_version' => ['nullable', 'string', 'max:20'],
             'scores' => ['required', 'array', 'min:1', 'max:100'],
             // A campaign room, or the room of the day ("daily-YYYY-MM-DD", or that with "-standard"; difficulty "standard" for both) while that day is open.
-            'scores.*.room' => ['required', 'string', fn ($a, $v, $fail) => isset($rooms[$v]) || DailyRoom::open((string) $v) ? null : $fail('That room has no leaderboard.')],
+            'scores.*.room' => ['required', 'string', fn ($a, $v, $fail) => is_string($v) && (isset($rooms[$v]) || DailyRoom::open($v)) ? null : $fail('That room has no leaderboard.')],
             'scores.*.difficulty' => ['required', 'string', Rule::in(config('leaderboard.difficulties'))],
             'scores.*.score' => ['required', 'integer', 'min:0'],
             'scores.*.stars' => ['required', 'integer', 'min:0', 'max:3'],
@@ -54,7 +54,7 @@ class LeaderboardController extends Controller
         $chapters = config('leaderboard.chapters');
         abort_unless($board === 'overall' || in_array($board, $chapters, true) || in_array($board, $rooms, true) || DailyRoom::listed($board), 404);
         $field = $request->query('field', 'ranked');
-        abort_unless(isset(self::FIELDS[$field]), 404);
+        abort_unless(is_string($field) && isset(self::FIELDS[$field]), 404);
         $limit = min(100, max(1, (int) $request->query('limit', 50)));
 
         $totals = $this->totals($board, self::FIELDS[$field]);
@@ -82,7 +82,8 @@ class LeaderboardController extends Controller
         }
         $players = DB::query()->fromSub($totals, 't')->count();
         return response()->json(['board' => $board, 'field' => $field, 'players' => $players, 'data' => $entries, 'me' => $me])
-            ->header('Cache-Control', 'public, max-age=30');
+            // With a player's own place in it, the reply is theirs alone.
+            ->header('Cache-Control', $user ? 'private, max-age=30' : 'public, max-age=30');
     }
 
     // One row per visible player: the sum of their best score in each room on this board, and when they last improved it.

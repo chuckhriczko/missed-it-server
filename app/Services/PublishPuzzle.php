@@ -7,6 +7,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 class PublishPuzzle
 {
+    // Each document can be 100 KB and every nightly backup copies them all.
+    public const LIMIT = 50;
     public function __construct(private PuzzleDocument $parser) {}
     public function publish(User $user, string $raw, string $difficulty, ?string $notes): Puzzle
     {
@@ -14,6 +16,9 @@ class PublishPuzzle
         catch (ValidationException $e) {
             Log::notice('Puzzle refused', ['creator' => $user->name, 'reason' => collect($e->errors())->flatten()->first()]);
             throw $e;
+        }
+        if (Puzzle::where('user_id', $user->id)->count() >= self::LIMIT && !Puzzle::where('user_id', $user->id)->where('checksum', hash('sha256', $raw))->exists()) {
+            throw ValidationException::withMessages(['puzzle_json' => 'You have shared '.self::LIMIT.' puzzles, the most one creator can. Remove one first.']);
         }
         // The unique index plus firstOrCreate also handles simultaneous retries.
         $puzzle = Puzzle::firstOrCreate([

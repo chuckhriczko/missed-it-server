@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 use App\Models\User;
+use App\Services\PlayerNames;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
@@ -8,8 +9,7 @@ use Illuminate\Validation\ValidationException;
 class AuthController extends Controller {
     public function register(Request $request) {
         if (is_string($request->input('email'))) $request->merge(['email' => strtolower($request->input('email'))]);
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:40'],
+        $data = $request->validate(PlayerNames::rules() + [
             'email' => ['required', 'email', 'max:254', 'unique:users'],
             'password' => ['required', 'confirmed', Password::min(10)],
         ]);

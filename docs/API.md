@@ -154,7 +154,7 @@ Accept: application/json
 
 The abbreviated puzzle text above is illustrative, not a valid export. Use a complete `WorkshopDocument.Serialize()` result. Required `difficulty` is `gentle`, `tricky`, or `expert`. Optional `notes` has a 2,000-character limit. Title, objective, replay data, and mechanisms come from the export. The authenticated account supplies ownership; a client cannot choose another creator.
 
-Alternatively, send `multipart/form-data` with a `puzzle_file` part and the same metadata. Send exactly one of `puzzle_json` or `puzzle_file`. Exports are limited to **100,000 bytes**, matching the website. Invalid files return `422` with an `errors.puzzle_json` entry. The API shares the website's structural validation; physics and replay verification remain in the game.
+Alternatively, send `multipart/form-data` with a `puzzle_file` part and the same metadata. Send exactly one of `puzzle_json` or `puzzle_file`. Exports are limited to **100,000 bytes**, matching the website, and `Boss` and `Gift` to 8,000 bytes each. One creator can keep 50 puzzles; the next gives `422` until one is removed. Uploads are limited to 10 a minute per player, and 30 an hour and 60 a day per IP address. Invalid files return `422` with an `errors.puzzle_json` entry. The API shares the website's structural validation; physics and replay verification remain in the game.
 
 On creation, the API returns `201`, a `Location` header pointing to the metadata endpoint, and:
 
