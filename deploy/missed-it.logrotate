@@ -11,3 +11,22 @@
     su chuck chuck
     create 0600 chuck chuck
 }
+
+# Nginx's own rule keeps 52 days. The privacy policy says a full address stays in the fault log only a short time, so these
+# two keep 14. This file is read before Nginx's, and ignoreduplicates makes that one leave them alone.
+/var/log/nginx/missed-it-access.log
+/var/log/nginx/missed-it-error.log {
+    daily
+    rotate 14
+    maxage 14
+    ifempty
+    missingok
+    compress
+    delaycompress
+    ignoreduplicates
+    create 640 nginx adm
+    sharedscripts
+    postrotate
+        if [ -f /run/nginx.pid ]; then kill -USR1 "$(cat /run/nginx.pid)"; fi
+    endscript
+}
