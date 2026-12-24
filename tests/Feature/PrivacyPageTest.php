@@ -8,7 +8,7 @@ class PrivacyPageTest extends TestCase
 {
     public function test_privacy_page_is_public(): void
     {
-        $this->get('/privacy')->assertOk()->assertSee('Nearly Home privacy policy')->assertSee('Send error reports and play stats')->assertSee('Play stats')
+        $this->get('/privacy')->assertOk()->assertSee('Nearly Home privacy policy')->assertSee('Send error reports and play stats')->assertSee('Play stats')->assertSee('Firebase Crashlytics')
             ->assertSee('use the contact email on the game');
     }
 

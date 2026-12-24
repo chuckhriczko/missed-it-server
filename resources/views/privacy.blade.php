@@ -14,7 +14,7 @@ p,li{color:#d6d2f2}a{color:#b8acff}.muted{color:#9c97c4;font-size:.95rem}ul{padd
 <h1>Nearly Home privacy policy</h1>
 <p class="muted">Last updated {{ config('privacy.updated') }}</p>
 
-<p>Nearly Home is a puzzle game made by Double Dog Guy. It has no ads, no advertising or analytics SDKs, and no tracking. We don't sell or share your data. This page explains the little the game does send, and why.</p>
+<p>Nearly Home is a puzzle game made by Double Dog Guy. It has no ads, no advertising SDKs, and no tracking across apps or websites. It uses one Google library for crash reports, described below. We don't sell or share your data. This page explains the little the game does send, and why.</p>
 
 <h2>What stays on your phone</h2>
 <p>Your progress, settings and stars are saved on your device. Uninstalling the game deletes them there. If Android backup is on for your phone, Android also keeps a copy in your own Google account, so your progress and leaderboard name come back when you reinstall or change phones. We never see that copy. You can turn backup off in your phone's settings.</p>
@@ -28,7 +28,8 @@ p,li{color:#d6d2f2}a{color:#b8acff}.muted{color:#9c97c4;font-size:.95rem}ul{padd
 <p>The server gives your phone a random access key so later scores count for the same name. It doesn't ask for your email, account, contacts, location or device ID. Your name and scores are shown publicly on the leaderboards. If you never join, nothing is sent.</p>
 
 <h2>Error reports</h2>
-<p>To fix crashes, the game sends error reports: the error message and where in the code it happened, the game version, platform, OS version, device model, screen size and the room you were in. Crash reports carry no name, account, ID or address. A few other problem notes the game writes itself include your leaderboard player number if you've joined, so we can see which scores a problem affected. These are on by default; turn them off any time in <strong>Settings → Privacy → Send error reports and play stats</strong>, and nothing more is sent.</p>
+<p>To fix crashes, the game sends our server error reports: the error message and where in the code it happened, the game version, platform, OS version, device model, screen size and the room you were in. These reports carry no name, account, ID or address. A few other problem notes the game writes itself include your leaderboard player number if you've joined, so we can see which scores a problem affected. These are on by default; turn them off any time in <strong>Settings → Privacy → Send error reports and play stats</strong>, and nothing more is sent.</p>
+<p>The Google Play version also uses Google's <strong>Firebase Crashlytics</strong>, because some crashes close the game before it can report them itself. It uses the same switch. While the switch is on, Crashlytics tells Google when the game starts, so we can see how many sessions end in a crash. After a crash it sends where in the code it happened, the time, the game version, and your device model, Android version and free memory and storage. These carry random IDs made for this copy of the game, which change if you reinstall it. They don't include your name, account, leaderboard name or advertising ID. Google handles this data for us and keeps crash reports for 90 days (<a href="https://firebase.google.com/support/privacy">Firebase privacy information</a>). In versions before 0.273.0, turning the switch off did not stop Crashlytics.</p>
 
 <h2>Play stats</h2>
 <p>To find rooms that are too hard, the game also sends a short anonymous note when you clear or leave a room: the room, difficulty, how many launches and misses it took, whether you used Hint or a kit, how long it took, and your stars and score. It also sends a note the first time you reach a few points in the game, such as finishing a planet, seeing the unlock screen or sharing a picture, with your difficulty and how many rooms and stars you had. These notes carry no name, account, ID or leaderboard number. We keep them for up to a year, without your device model, and then delete them. They use the same setting, now called <strong>Send error reports and play stats</strong>.</p>
@@ -37,7 +38,7 @@ p,li{color:#d6d2f2}a{color:#b8acff}.muted{color:#9c97c4;font-size:.95rem}ul{padd
 <p>The full game is a one-time purchase through Google Play. Google handles the payment under its own privacy policy; we never see your payment details. The game only learns whether you own the full game.</p>
 
 <h2>Our server</h2>
-<p>Our server sees your phone's IP address when the game connects, as every website does. It's used briefly to stop abuse, such as score flooding, and isn't stored with your name or scores. Server logs hide addresses and access keys. Everything is sent over HTTPS.</p>
+<p>Our server sees your phone's IP address when the game connects, as every website does. It's used briefly to stop abuse, such as score flooding, and isn't stored with your name or scores. Our access logs keep only the first part of an address, and never an access key. A log of server faults can hold a full address for a short time. If you sign in on our website, we also keep your address and browser type with that sign-in until it ends. Everything is sent over HTTPS.</p>
 
 <h2>Keeping and deleting your data</h2>
 <p>Leaderboard names and scores are kept while the leaderboards run. Error reports are kept only as long as we need them to fix problems. To have your leaderboard name and scores deleted, contact us with the name you used.</p>
