@@ -35,7 +35,7 @@ Authorization: Bearer YOUR_TOKEN
 Accept: application/json
 ```
 
-`GET /me` checks a token and returns `{"data":{"name":"Creator name"}}`. `DELETE /tokens/current` revokes the current token (`204 No Content`). Expired/revoked tokens receive `401`; the player should sign in or create a new token. There is no refresh-token mechanism.
+`GET /me` checks a token and returns `{"data":{"name":"Creator name"}}`. `DELETE /tokens/current` revokes the current token (`204 No Content`). Expired/revoked tokens receive `401`; the player should sign in or create a new token. Only `POST /me/token` extends a token, and only while it is still valid.
 
 ## Endpoints
 
@@ -248,7 +248,7 @@ The space game ranks players on each campaign room, each chapter and the whole c
 | POST | `/scores` | Player token | Submit room bests: `{"game_version":"0.227.0","scores":[{"room":"cinder-01","difficulty":"standard","score":450,"stars":2}]}` (1–100 entries). Replies `{"accepted":n,"rejected":[rooms]}`. |
 | GET | `/leaderboards/{board}` | Optional token | `board` is `overall`, a chapter (`cinder`, `ring`, `wormhole`, `enceladus`, `daphnis`, `rhea`, `dione`, `earth`) or a room (`cinder-01`). `?field=ranked` (default; Standard and Expert together) or `cruise`, and `?limit=1..100` (default 50). Replies `{board, field, players, data:[{rank,name,score,rooms}], me}`; `me` is the caller's own rank when a token is sent. On a room's board, tied players share a rank, and `me.next` is the next score to beat, `{rank, score}`, or `null` at the top. |
 | GET | `/leaderboards/daily-2026-12-21` | Optional token | A room-of-the-day board, readable for 60 days. The plain key is the Expert version; `daily-2026-12-21-standard` is the Standard version. Scores for both are submitted as difficulty `standard`, for yesterday, today and tomorrow (UTC), and don't count towards `overall`. |
-| POST | `/me/token` | Player token | A fresh 90-day token that replaces the current one, so a player keeps their name and scores. The game refreshes when fewer than 30 days remain. |
+| POST | `/me/token` | Player token | Gives the current token another 90 days and returns it, so a player keeps their name and scores. The token stays the same, so a lost reply or a second phone with a restored backup does no harm. The game refreshes when fewer than 30 days remain. |
 
 The server keeps each player's best score and best stars per room and difficulty. A board ranks players by the sum of their best score in each room on it; ties go to whoever reached it first, except on a campaign room's own board, where tied players share a rank. A score above the room's ceiling (`config/leaderboard-rooms.php`, generated from the game's campaign audit by `missedit/scripts/Export-ScoreCeilings.ps1`) is refused and logged. Submissions allow 20 a minute per player and 300 an hour per address. Player names are checked against `config/leaderboard.php`'s blocked words, and `php artisan board:hide <id or name>` (`--show` to undo) removes a player from every board while keeping their scores.
 

@@ -142,12 +142,34 @@ class LeaderboardApiTest extends TestCase
     {
         $fern = $this->player('Fern');
         $this->submit($fern, [['room' => 'cinder-01', 'difficulty' => 'standard', 'score' => 300, 'stars' => 2]])->assertOk();
-        $fresh = $this->postJson('/api/v1/me/token', [], $this->bearer($fern))->assertOk()->assertJsonPath('name', 'Fern')->json('token');
+        $this->travel(65)->days();
+        $reply = $this->postJson('/api/v1/me/token', [], $this->bearer($fern))->assertOk()->assertJsonPath('name', 'Fern')->assertJsonPath('token', $fern);
+        $this->assertSame(now()->addDays(90)->toIso8601String(), $reply->json('expires_at'));
+        // Past the day the first token would have ended, and past the nightly pruning.
+        $this->travel(60)->days();
+        $this->artisan('sanctum:prune-expired --hours=24')->assertSuccessful();
         $this->forget();
-        $this->assertNotSame($fern, $fresh);
-        $this->getJson('/api/v1/me', $this->bearer($fern))->assertUnauthorized();
-        $this->forget();
-        $this->getJson('/api/v1/leaderboards/overall', $this->bearer($fresh))->assertJsonPath('me.rank', 1);
+        $this->getJson('/api/v1/leaderboards/overall', $this->bearer($fern))->assertJsonPath('me.rank', 1);
         $this->assertSame(1, User::count());
+        $this->travel(31)->days();
+        $this->forget();
+        $this->postJson('/api/v1/me/token', [], $this->bearer($fern))->assertUnauthorized();
+    }
+
+    // The reply can get lost, and Android's backup can put one token on two phones: neither may cost a player their name.
+    public function test_refreshing_never_locks_out_a_phone_that_still_holds_the_token(): void
+    {
+        $fern = $this->player('Fern');
+        $this->travel(65)->days();
+        for ($phone = 0; $phone < 12; $phone++) {
+            $this->forget();
+            $this->postJson('/api/v1/me/token', [], $this->bearer($fern))->assertOk()->assertJsonPath('token', $fern);
+            $this->travel(1)->minutes();
+        }
+        $this->forget();
+        $this->submit($fern, [['room' => 'cinder-01', 'difficulty' => 'standard', 'score' => 300, 'stars' => 2]])->assertOk();
+        $this->forget();
+        $this->patchJson('/api/v1/me', ['name' => 'Fern Two'], $this->bearer($fern))->assertOk();
+        $this->assertSame(1, User::sole()->tokens()->count());
     }
 }

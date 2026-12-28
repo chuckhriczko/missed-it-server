@@ -6,6 +6,8 @@ use App\Services\PublishPuzzle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 // What the 2026-12-24 security review found: names, floods of refused requests, odd input and stored puzzles.
 class AbuseLimitsTest extends TestCase
@@ -80,6 +82,23 @@ class AbuseLimitsTest extends TestCase
         $this->postJson('/api/v1/puzzles', ['puzzle_json' => $this->raw(['Title' => 'Puzzle 3']), 'difficulty' => 'gentle'], $headers)->assertOk();
         Puzzle::where('title', 'Puzzle 3')->delete();
         $this->postJson('/api/v1/puzzles', ['puzzle_json' => $this->raw(['Title' => 'One more']), 'difficulty' => 'gentle'], $headers)->assertCreated();
+    }
+
+    public function test_two_uploads_at_once_cannot_share_the_last_place(): void
+    {
+        Sleep::fake(syncWithCarbon: true);
+        $user = User::factory()->create();
+        $publish = fn (string $title) => app(PublishPuzzle::class)->publish($user, $this->raw(['Title' => $title]), 'gentle', null);
+        for ($i = 1; $i < PublishPuzzle::LIMIT; $i++) $publish("Puzzle $i");
+        // The second upload arrives after the first was counted and before it is saved.
+        $refused = false;
+        Puzzle::creating(function (Puzzle $puzzle) use ($publish, &$refused) {
+            if ($puzzle->title !== 'First') return;
+            try { $publish('Second'); } catch (ValidationException) { $refused = true; }
+        });
+        $publish('First');
+        $this->assertTrue($refused);
+        $this->assertSame(PublishPuzzle::LIMIT, Puzzle::count());
     }
 
     public function test_the_parts_kept_unchecked_have_a_size_limit(): void

@@ -2,6 +2,8 @@
 namespace App\Services;
 use App\Models\Puzzle;
 use App\Models\User;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +19,12 @@ class PublishPuzzle
             Log::notice('Puzzle refused', ['creator' => $user->name, 'reason' => collect($e->errors())->flatten()->first()]);
             throw $e;
         }
+        // One at a time for each creator, so uploads sent together can't each see the last free place.
+        try { return Cache::lock('publish-puzzle:'.$user->id, 10)->block(5, fn () => $this->store($user, $raw, $board, $difficulty, $notes)); }
+        catch (LockTimeoutException) { throw ValidationException::withMessages(['puzzle_json' => 'Another of your puzzles is still being saved. Try again in a moment.']); }
+    }
+    private function store(User $user, string $raw, array $board, string $difficulty, ?string $notes): Puzzle
+    {
         if (Puzzle::where('user_id', $user->id)->count() >= self::LIMIT && !Puzzle::where('user_id', $user->id)->where('checksum', hash('sha256', $raw))->exists()) {
             throw ValidationException::withMessages(['puzzle_json' => 'You have shared '.self::LIMIT.' puzzles, the most one creator can. Remove one first.']);
         }
