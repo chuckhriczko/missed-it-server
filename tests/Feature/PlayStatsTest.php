@@ -30,6 +30,23 @@ class PlayStatsTest extends TestCase
         $this->play('ring-04', 'won');
         $this->assertSame(0, PlayStat::count());
     }
+    public function test_an_away_note_without_a_back_counts_as_a_quit(): void
+    {
+        Http::fake();
+        $this->play('cinder-01', 'cleared', ['stars' => 3]);
+        $this->play('cinder-01', 'away', ['hints' => 1]);
+        $this->play('cinder-01', 'away');
+        $this->play('cinder-01', 'back');
+        $this->play('cinder-02', 'away');
+        $this->play('cinder-02', 'back');
+        $this->play('cinder-03', 'away');
+        $this->assertSame(7, PlayStat::count());
+        $rows = \App\Console\Commands\StatsRooms::report(PlayStat::all());
+        // Cinder 02 is still being played: nobody has finished or quit there yet.
+        $this->assertSame([['cinder-03', 1, 0, 1, 0], ['cinder-01', 2, 1, 1, 50]], array_map(fn ($r) => [$r['room'], $r['visits'], $r['clears'], $r['quits'], $r['clear_rate']], $rows));
+        $this->assertSame([4.0, 3.0, 0], [$rows[1]['launches_per_clear'], $rows[1]['misses_per_clear'], $rows[1]['hint_rate']]);
+        $this->artisan('stats:rooms')->assertSuccessful();
+    }
     public function test_stats_rooms_lists_the_hardest_room_first_and_skips_dev_builds(): void
     {
         Http::fake();

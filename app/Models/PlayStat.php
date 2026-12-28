@@ -1,11 +1,14 @@
 <?php
 namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
-// One anonymous play note from Nearly Home: a room cleared or left, with its launches, misses, hints and time.
+// One anonymous play note from Nearly Home: a room cleared or left, with its launches, misses, hints and time. From 0.275.0
+// also "away" (the game was switched away from mid-room) and "back" (it returned). An away without a back is a player who
+// closed the game there. The notes can't be paired up, so only a room's totals say how many quit.
 class PlayStat extends Model
 {
     public const UPDATED_AT = null;
     public const KEEP_DAYS = 365;
+    public const OUTCOMES = ['cleared', 'left', 'away', 'back'];
     protected $fillable = ['room', 'outcome', 'difficulty', 'launches', 'misses', 'retries', 'hints', 'kit', 'seconds', 'stars', 'score', 'game_version', 'environment'];
     protected function casts(): array { return ['kit' => 'boolean', 'launches' => 'integer', 'misses' => 'integer', 'retries' => 'integer', 'hints' => 'integer', 'seconds' => 'integer', 'stars' => 'integer', 'score' => 'integer']; }
 
@@ -14,7 +17,7 @@ class PlayStat extends Model
     public static function fromEntry(array $context, ?string $version, string $environment): ?self
     {
         $room = $context['room'] ?? null; $outcome = $context['outcome'] ?? null; $difficulty = $context['difficulty'] ?? null;
-        if (!is_string($room) || !preg_match('/^[a-z]+-(\d{2}|plate|gate|challenge|\d{4}-\d{2}-\d{2}(-standard)?)$/', $room) || !in_array($outcome, ['cleared', 'left'], true)
+        if (!is_string($room) || !preg_match('/^[a-z]+-(\d{2}|plate|gate|challenge|\d{4}-\d{2}-\d{2}(-standard)?)$/', $room) || !in_array($outcome, self::OUTCOMES, true)
             || !in_array($difficulty, ['cruise', 'standard', 'expert'], true)) return null;
         $count = fn (string $key, int $max) => max(0, min($max, (int) ($context[$key] ?? 0)));
         return self::create([
