@@ -47,6 +47,20 @@ class PlayStatsTest extends TestCase
         $this->assertSame([4.0, 3.0, 0], [$rows[1]['launches_per_clear'], $rows[1]['misses_per_clear'], $rows[1]['hint_rate']]);
         $this->artisan('stats:rooms')->assertSuccessful();
     }
+    public function test_a_back_only_cancels_its_own_away(): void
+    {
+        Http::fake();
+        // Cinder 01: away before the cutoff and back after it, but another player quit in between. Cinder 02: back overtook
+        // its away. Cinder 03: an old quit. Cinder 04: a back whose away was lost doesn't hide someone else's quit.
+        $this->travel(-40)->days(); $this->play('cinder-01', 'away'); $this->play('cinder-03', 'away');
+        $this->travelBack(); $this->play('cinder-01', 'away', ['launches' => 2, 'seconds' => 20]); $this->play('cinder-01', 'back', ['seconds' => 91]);
+        $this->play('cinder-04', 'away', ['misses' => 1]); $this->play('cinder-04', 'back');
+        $this->play('cinder-02', 'back', ['seconds' => 89]); $this->play('cinder-02', 'away'); $this->play('cinder-02', 'left');
+        $rows = \App\Console\Commands\StatsRooms::report(PlayStat::orderBy('id')->get(), now()->subDays(30));
+        $quits = array_column($rows, 'quits', 'room'); ksort($quits);
+        $this->assertSame(['cinder-01' => 1, 'cinder-02' => 0, 'cinder-04' => 1], $quits);
+        $this->artisan('stats:rooms', ['--json' => true])->expectsOutputToContain('"room": "cinder-01"')->doesntExpectOutputToContain('cinder-03')->assertSuccessful();
+    }
     public function test_stats_rooms_lists_the_hardest_room_first_and_skips_dev_builds(): void
     {
         Http::fake();
