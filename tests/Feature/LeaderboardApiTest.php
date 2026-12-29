@@ -114,6 +114,14 @@ class LeaderboardApiTest extends TestCase
         $this->assertSame(1, Score::count());
     }
 
+    // A well-timed Kick reached 4,400 in the first room while its ceiling was 1,500, so real scores were refused.
+    public function test_a_first_room_score_from_a_well_timed_kick_is_kept(): void
+    {
+        $this->submit($this->player('Fern'), [['room' => 'cinder-01', 'difficulty' => 'standard', 'score' => 4400, 'stars' => 3]])
+            ->assertOk()->assertJsonPath('accepted', 1)->assertJsonPath('rejected', []);
+        $this->assertGreaterThanOrEqual(15000, min(config('leaderboard.rooms')));
+    }
+
     public function test_submitting_needs_a_player_token(): void
     {
         $this->postJson('/api/v1/scores', ['scores' => [['room' => 'cinder-01', 'difficulty' => 'standard', 'score' => 1, 'stars' => 1]]])->assertUnauthorized();
