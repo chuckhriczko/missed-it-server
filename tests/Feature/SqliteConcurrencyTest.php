@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Cache\DatabaseStore;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -62,6 +63,54 @@ PHP;
             }
             $writer?->disconnect();
             $reader?->disconnect();
+            foreach ([$path, $path.'-wal', $path.'-shm'] as $file) {
+                if (is_file($file)) {
+                    unlink($file);
+                }
+            }
+        }
+    }
+
+    // The rate limiter counts in the database cache: read the counter, then write it, in one transaction. Requests that
+    // arrive together (2026-12-28: ten in a second, a third of them answered 500) must each be counted, not refused.
+    public function test_parallel_rate_limit_counters_wait_for_each_other(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'garden-counters-');
+        $config = ['database' => $path, 'url' => null] + config('database.connections.sqlite');
+        $workers = 4;
+        $each = 100;
+        $processes = [];
+        $db = null;
+        try {
+            $db = DB::build($config);
+            $db->statement('CREATE TABLE cache (key varchar PRIMARY KEY, value text NOT NULL, expiration integer NOT NULL)');
+            (new DatabaseStore($db, 'cache'))->put('hits', 0, 600);
+            $code = <<<'PHP'
+require $argv[1];
+$connection = (new Illuminate\Database\Connectors\ConnectionFactory(new Illuminate\Container\Container))->make(json_decode($argv[2], true), 'counters');
+$store = new Illuminate\Cache\DatabaseStore($connection, 'cache');
+$failed = 0;
+for ($i = 0; $i < (int) $argv[3]; $i++) {
+    try { $store->increment('hits'); } catch (Illuminate\Database\QueryException) { $failed++; }
+}
+echo $failed;
+PHP;
+            foreach (range(1, $workers) as $n) {
+                $process = proc_open([PHP_BINARY, '-r', $code, base_path('vendor/autoload.php'), json_encode($config), (string) $each],
+                    [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+                $this->assertIsResource($process);
+                $processes[] = [$process, $pipes];
+            }
+            $failed = array_map(fn ($p) => stream_get_contents($p[1][1]).stream_get_contents($p[1][2]), $processes);
+            $this->assertSame(array_fill(0, $workers, '0'), $failed);
+            $this->assertSame($workers * $each, (int) (new DatabaseStore($db, 'cache'))->get('hits'));
+        } finally {
+            foreach ($processes as [$process, $pipes]) {
+                array_map('fclose', $pipes);
+                proc_terminate($process);
+                proc_close($process);
+            }
+            $db?->disconnect();
             foreach ([$path, $path.'-wal', $path.'-shm'] as $file) {
                 if (is_file($file)) {
                     unlink($file);

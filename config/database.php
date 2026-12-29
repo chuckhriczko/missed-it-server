@@ -41,7 +41,9 @@ return [
             'busy_timeout' => (int) env('DB_BUSY_TIMEOUT', 5000),
             'journal_mode' => env('DB_JOURNAL_MODE', 'WAL'),
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // Take the write lock when a transaction starts, so it waits its turn (busy_timeout). A DEFERRED one that reads first,
+            // like the rate limiter's counters, fails at once with "database is locked" if another request writes in between.
+            'transaction_mode' => env('DB_TRANSACTION_MODE', 'IMMEDIATE'),
         ],
 
         'mysql' => [

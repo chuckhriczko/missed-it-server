@@ -116,7 +116,10 @@ Uptime-monitor configuration is independent of Logalyzer.
 
 SQLite connections default to WAL with a 5000 ms busy timeout. These settings can
 be changed with `DB_JOURNAL_MODE` and `DB_BUSY_TIMEOUT`. WAL still allows only one
-writer at a time. Use SQLite's backup API instead of copying an active database
+writer at a time. Transactions start with `BEGIN IMMEDIATE` (`DB_TRANSACTION_MODE`),
+so one that reads before it writes, like the rate limiter's counters, waits for
+the lock instead of failing with "database is locked". Laravel applies this setting
+only on PHP 8.4 or newer; production and CI run 8.5. Use SQLite's backup API instead of copying an active database
 file. Database and parent-directory write access is required for WAL/SHM files.
 
 GitHub Actions installs the locked dependencies with SQLite enabled, runs tests,
