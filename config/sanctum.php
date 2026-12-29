@@ -50,7 +50,8 @@ return [
     |
     */
 
-    'expiration' => 129600,
+    // Five years, the longest any token lasts (GameTokens::PLAYER_DAYS). Shorter ones end at their own "expires_at".
+    'expiration' => 1825 * 1440,
 
     /*
     |--------------------------------------------------------------------------

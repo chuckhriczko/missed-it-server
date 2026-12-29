@@ -21,7 +21,7 @@ class PlayerController extends Controller
         return response()->json(['token_type' => 'Bearer', 'token' => $token->plainTextToken, 'expires_at' => $token->accessToken->expires_at->toIso8601String(), 'name' => $user->name], 201)
             ->header('Cache-Control', 'no-store');
     }
-    // Another 90 days for a player whose token is still valid, so a long-time player keeps their name and scores. It stays
+    // Another five years for a player whose token is still valid, so a long-time player keeps their name and scores. It stays
     // the same token: a new one would lock out a phone that never got the reply, and any other phone that Android's backup
     // gave the old one to.
     public function refresh(Request $request, GameTokens $tokens)

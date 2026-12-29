@@ -150,18 +150,33 @@ class LeaderboardApiTest extends TestCase
     {
         $fern = $this->player('Fern');
         $this->submit($fern, [['room' => 'cinder-01', 'difficulty' => 'standard', 'score' => 300, 'stars' => 2]])->assertOk();
-        $this->travel(65)->days();
+        $this->travel(1700)->days();
         $reply = $this->postJson('/api/v1/me/token', [], $this->bearer($fern))->assertOk()->assertJsonPath('name', 'Fern')->assertJsonPath('token', $fern);
-        $this->assertSame(now()->addDays(90)->toIso8601String(), $reply->json('expires_at'));
+        $this->assertSame(now()->addDays(1825)->toIso8601String(), $reply->json('expires_at'));
         // Past the day the first token would have ended, and past the nightly pruning.
-        $this->travel(60)->days();
+        $this->travel(1000)->days();
         $this->artisan('sanctum:prune-expired --hours=24')->assertSuccessful();
         $this->forget();
         $this->getJson('/api/v1/leaderboards/overall', $this->bearer($fern))->assertJsonPath('me.rank', 1);
         $this->assertSame(1, User::count());
-        $this->travel(31)->days();
+        $this->travel(826)->days();
         $this->forget();
         $this->postJson('/api/v1/me/token', [], $this->bearer($fern))->assertUnauthorized();
+    }
+
+    public function test_players_from_before_keep_their_name_after_90_days_and_website_tokens_still_end(): void
+    {
+        $fern = $this->player('Fern');
+        \Illuminate\Support\Facades\DB::table('personal_access_tokens')->update(['expires_at' => now()->addDays(90)]);
+        $site = app(\App\Services\GameTokens::class)->issue(User::factory()->create(), 'Laptop')->plainTextToken;
+        $this->travel(80)->days();
+        (require database_path('migrations/2026_12_29_000001_extend_player_tokens.php'))->up();
+        $this->travel(400)->days();
+        $this->artisan('sanctum:prune-expired --hours=24')->assertSuccessful();
+        $this->forget();
+        $this->getJson('/api/v1/me', $this->bearer($fern))->assertOk();
+        $this->forget();
+        $this->getJson('/api/v1/me', $this->bearer($site))->assertUnauthorized();
     }
 
     // The reply can get lost, and Android's backup can put one token on two phones: neither may cost a player their name.
