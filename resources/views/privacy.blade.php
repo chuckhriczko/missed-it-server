@@ -34,6 +34,9 @@ p,li{color:#d6d2f2}a{color:#b8acff}.muted{color:#9c97c4;font-size:.95rem}ul{padd
 <h2>Play stats</h2>
 <p>To find rooms that are too hard, the game also sends a short anonymous note when you clear or leave a room, or switch away from the game during one and come back: the room, difficulty, how many launches and misses it took, whether you used Hint or a kit, how long it took, and your stars and score. It also sends a note the first time you reach a few points in the game, such as finishing a planet, seeing the unlock screen or sharing a picture, with your difficulty and how many rooms and stars you had. These notes carry no name, account, ID or leaderboard number. We keep them for up to a year, without your device model, and then delete them. They use the same setting, now called <strong>Send error reports and play stats</strong>.</p>
 
+<h2>Feedback (optional)</h2>
+<p>If you choose <strong>Send feedback</strong> in the game, it sends our server the answer you pick, your comment if you write one, the last room you played, your difficulty, how many rooms you've cleared, and the game and engine version, platform, OS version, device model and screen size. It doesn't include your leaderboard name, an account or an ID, so we can't reply. Please don't write personal details in the comment. Nothing is sent until you tap Send, and this doesn't depend on the error report setting. We keep feedback only as long as we need it to improve the game.</p>
+
 <h2>Purchases</h2>
 <p>The full game is a one-time purchase through Google Play. Google handles the payment under its own privacy policy; we never see your payment details. The game only learns whether you own the full game.</p>
 
@@ -44,7 +47,7 @@ p,li{color:#d6d2f2}a{color:#b8acff}.muted{color:#9c97c4;font-size:.95rem}ul{padd
 <p>Leaderboard names and scores are kept while the leaderboards run. Error reports are kept only as long as we need them to fix problems. To have your leaderboard name and scores deleted, contact us with the name you used.</p>
 
 <h2>Children</h2>
-<p>The game doesn't ask for personal information. The leaderboard name is the only thing a player types in. Offensive names are refused, and we hide any name that looks like a real name or contact details.</p>
+<p>The game doesn't ask for personal information. The leaderboard name and an optional feedback comment are the only things a player types in. Offensive names are refused, and we hide any name that looks like a real name or contact details.</p>
 
 <h2>Contact</h2>
 @if (config('privacy.contact'))

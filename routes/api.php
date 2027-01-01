@@ -1,4 +1,5 @@
 <?php
+use App\Http\Controllers\Api\FeedbackController;
 use App\Http\Controllers\Api\LeaderboardController;
 use App\Http\Controllers\Api\LogController;
 use App\Http\Controllers\Api\PlayerController;
@@ -13,6 +14,7 @@ Route::prefix('v1')->name('api.')->group(function () {
     Route::post('/tokens', [TokenController::class, 'store'])->middleware('throttle:api-login')->name('tokens.store');
     Route::post('/players', [PlayerController::class, 'store'])->middleware('throttle:player-create')->name('players.store');
     Route::post('/reports', [ReportController::class, 'store'])->middleware('throttle:game-reports')->name('reports.store');
+    Route::post('/feedback', [FeedbackController::class, 'store'])->middleware('throttle:game-feedback')->name('feedback.store');
     // A player token is optional here (Chain Reaction's /client-log does the same); with one, entries carry the player's id.
     Route::post('/logs', [LogController::class, 'store'])->middleware('throttle:game-logs')->name('logs.store');
     Route::middleware('throttle:api-public')->group(function () {

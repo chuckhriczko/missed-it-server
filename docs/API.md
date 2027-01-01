@@ -55,6 +55,7 @@ All paths below are relative to `/api/v1`. `{id}` is the UUID `data.id` returned
 | GET | `/me/puzzles` | Bearer | Current user's paginated puzzles |
 | POST | `/puzzles` | Bearer, `puzzles:write` ability | Publish puzzle; return metadata/share URL |
 | DELETE | `/puzzles/{id}` | Bearer, `puzzles:write` ability | Remove an owned puzzle (`204`) |
+| POST | `/feedback` | Public | A player's feedback, forwarded to Logalyzer (`202`, or `503` if it couldn't be) |
 | POST | `/reports` | Public | Game error reports, forwarded to Logalyzer (`202`) |
 | POST | `/logs` | Public, or Bearer to add the player's id | Game log entries, forwarded to Logalyzer's game channel (`202`) |
 
@@ -111,6 +112,20 @@ A player token is optional. Without one, the entry is anonymous. With a valid on
   - The caller's address, user agent and request body are never forwarded.
 - The reply is `202` with `accepted` and `forwarded`. `forwarded` is false when Logalyzer isn't configured. Bad input is `422`.
 - **Rate limits:** with a token, 6 a minute and 300 a day per player. Every request also counts toward 12 a minute and 500 a day per IP address. A `429` is logged to the server's own channel as "Game logs rate-limited", without the address.
+
+## Feedback
+
+`POST /api/v1/feedback` takes what a player chose to send from the game's Send feedback form. It is forwarded to the frontend channel in the section `Feedback`, and nothing is stored here. No token is read, so it is always anonymous. Limits: 5 a minute and 30 a day per address.
+
+```json
+{"environment": "production", "kind": "hard", "comment": "The second moon is too fast", "room": "ring-04", "difficulty": "standard", "rooms": 12, "context": {"version": "0.282.0", "device": "Pixel 7"}}
+```
+
+- `kind`: `fun`, `hard` or `broken`.
+- `comment`: optional, up to 500 characters. Emails, tokens and addresses in it are masked.
+- `room`, `difficulty`, `rooms` and `context` are optional. `context` takes the same keys as `/reports`.
+
+The answer waits for Logalyzer: `202` means the feedback arrived, and `503` means it didn't and can be sent again.
 
 ## Logalyzer channels
 

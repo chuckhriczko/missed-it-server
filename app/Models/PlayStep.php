@@ -13,7 +13,7 @@ class PlayStep extends Model
         'vesta_done' => 'Finished Vesta', 'saturn_done' => 'Finished Saturn', 'titan_preview' => 'Cleared the free Titan room',
         'unlock_shown' => 'Saw the unlock screen', 'unlock_tapped' => 'Tapped Unlock', 'unlock_bought' => 'Bought the full game',
         'finished' => 'Finished the game', 'daily_docked' => 'Docked a room of the day', 'shared' => 'Opened the share sheet',
-        'review_asked' => 'Was asked for a review',
+        'review_asked' => 'Was asked for a review', 'feedback_asked' => 'Was asked for feedback',
     ];
     protected $fillable = ['step', 'difficulty', 'rooms', 'stars', 'game_version', 'environment'];
     protected function casts(): array { return ['rooms' => 'integer', 'stars' => 'integer']; }

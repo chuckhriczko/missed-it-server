@@ -34,6 +34,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('player-create', fn (Request $r) => self::noted([Limit::perMinute(3)->by('m:'.$r->ip()), Limit::perDay(10)->by('d:'.$r->ip())], 'New players rate-limited'));
         // Game error reports, forwarded to Logalyzer (/api/v1/reports).
         RateLimiter::for('game-reports', fn (Request $r) => self::noted([Limit::perMinute(10)->by('m:'.$r->ip()), Limit::perDay(200)->by('d:'.$r->ip())], 'Game error reports rate-limited'));
+        // Comments players choose to send (/api/v1/feedback).
+        RateLimiter::for('game-feedback', fn (Request $r) => self::noted([Limit::perMinute(5)->by('fm:'.$r->ip()), Limit::perDay(30)->by('fd:'.$r->ip())], 'Feedback rate-limited'));
         // Game logs (/api/v1/logs): per player when a token comes with them, and always per address.
         RateLimiter::for('game-logs', function (Request $r) {
             $player = $r->user('sanctum')?->id;
