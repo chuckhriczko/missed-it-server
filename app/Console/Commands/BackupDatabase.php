@@ -39,10 +39,12 @@ class BackupDatabase extends Command
             }
             $root = storage_path('app/private/deploy-backups');
             $directory = $root.'/'.gmdate('Ymd\THis\Z').'-'.bin2hex(random_bytes(6));
-            if (! mkdir($directory, 0700, true)) {
+            if (! mkdir($directory, 0750, true)) {
                 throw new RuntimeException('Could not create the private backup directory.');
             }
             $snapshots->create($source, $directory.'/database.sqlite');
+            // chuck's group copies it off the server.
+            chmod($directory.'/database.sqlite', 0640);
             $removed = $snapshots->prune($root, $keepDays);
             $this->info('Verified backup: '.$directory.'/database.sqlite');
             $this->info("Expired backups removed: {$removed}");

@@ -60,6 +60,8 @@ class OffsiteBackupTest extends TestCase
             ->filter(fn ($event) => str_contains((string) $event->command, 'garden:backup'))
             ->mapWithKeys(fn ($event) => [trim(strrchr($event->command, ' ')) => $event->expression]);
         $this->assertSame('15 2 * * *', $times['garden:backup']);
-        $this->assertSame('30 2 * * *', $times['garden:backup-offsite']);
+        // chuck's own cron line: the site's account has no access to the off-server storage.
+        $this->assertArrayNotHasKey('garden:backup-offsite', $times);
+        $this->assertMatchesRegularExpression('/^30 2 \* \* \* chuck .*garden:backup-offsite/m', file_get_contents(base_path('deploy/missed-it.cron')));
     }
 }

@@ -7,8 +7,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('garden:backup')->dailyAt('02:15')->timezone('UTC')->withoutOverlapping(120);
-// Copies nothing until BACKUP_RCLONE_REMOTE is set.
-Schedule::command('garden:backup-offsite')->dailyAt('02:30')->timezone('UTC')->withoutOverlapping(30);
+// garden:backup-offsite follows at 02:30 from deploy/missed-it.cron: it needs chuck's rclone settings.
 Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('02:45')->timezone('UTC')->withoutOverlapping();
 // Logalyzer's "Server" channel and heartbeat. It does nothing until LOGALYZER_URL and LOGALYZER_TOKEN are set.
 Schedule::command('monitor:health')->everyMinute()->withoutOverlapping(5);

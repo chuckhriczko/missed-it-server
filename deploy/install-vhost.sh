@@ -14,9 +14,7 @@ puzzle_deploy="$puzzle_app/deploy"
 getent passwd chuck >/dev/null
 getent passwd nginx >/dev/null
 # Keep FPM writes in the application's existing runtime directories.
-chown -R chuck:chuck "$puzzle_app/storage" "$puzzle_app/bootstrap/cache" "$puzzle_app/database"
-chmod -R u+rwX,go-rwx "$puzzle_app/storage" "$puzzle_app/database"
-chmod 600 "$puzzle_app/.env"
+bash "$puzzle_deploy/install-site-user.sh"
 # Ubuntu confines FPM with AppArmor. Permit this socket and app without
 # disabling confinement or changing the permissions of the other sites.
 if [[ -f /etc/apparmor.d/php-fpm ]]; then
@@ -42,7 +40,8 @@ else
 fi
 php-fpm8.5 -t
 nginx -t
-runuser -u chuck -- bash -c 'cd /var/www/sites/missed-it/server && php artisan migrate --force && php artisan optimize'
+runuser -u missed-it -- bash -c 'umask 007; cd /var/www/sites/missed-it/server && php artisan migrate --force'
+runuser -u chuck -- bash -c 'umask 027; cd /var/www/sites/missed-it/server && php artisan optimize'
 puzzle_fpm_diagnostics() {
     systemctl status php8.5-fpm --no-pager --full >&2 || true
     journalctl -u php8.5-fpm -n 30 --no-pager >&2 || true

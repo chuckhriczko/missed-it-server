@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-umask 077
+# The site's own account (missed-it) reads some of what this writes, through its group.
+umask 027
 
 if [[ ${1:-} == --help ]]; then
     echo 'Usage: bash deploy/deploy.sh'
-    echo 'Deploy the code already checked out here as the project owner (no sudo).'
+    echo 'Deploy the code already checked out here as the project owner, chuck. It uses sudo only to run migrations as missed-it.'
     exit 0
 fi
 [[ $# == 0 ]] || { echo 'Unexpected arguments. Use --help.' >&2; exit 1; }
 [[ $(id -un) == chuck ]] || { echo 'Run as chuck, without sudo.' >&2; exit 1; }
+# A session from before chuck joined the missed-it group doesn't have it yet.
+if [[ " $(id -nG) " != *' missed-it '* ]]; then
+    exec sg missed-it -c "bash $(printf '%q' "${BASH_SOURCE[0]}")"
+fi
 
 app_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$app_dir"
@@ -20,6 +25,8 @@ for required in .env composer.lock vendor/autoload.php; do
 done
 [[ -w storage/framework && -w bootstrap/cache ]] || { echo 'Runtime directories must be writable.' >&2; exit 1; }
 exec 9>storage/framework/deploy.lock
+# The scheduled backup takes the same lock as missed-it.
+chmod 660 storage/framework/deploy.lock 2>/dev/null || true
 flock -n 9 || { echo 'Another deployment is running.' >&2; exit 1; }
 [[ ! -e storage/framework/down && ! -e storage/framework/maintenance.php ]] || {
     echo 'App is already in maintenance mode. Resolve that deployment first.' >&2
@@ -61,15 +68,19 @@ php artisan down --retry=60 --no-interaction
 stage='SQLite backup'
 backup_dir="$app_dir/storage/app/private/deploy-backups/$(date -u +%Y%m%dT%H%M%SZ)-$$"
 mkdir -p "$backup_dir"
+# missed-it prunes expired backups.
+chmod 2770 "$backup_dir"
 php deploy/sqlite-backup.php "$backup_dir/database.sqlite"
 echo "Database backup: $backup_dir/database.sqlite"
 
 stage='installing locked dependencies'
 composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
 composer check-platform-reqs --no-dev
+chmod -R u=rwX,go=rX vendor
 
 stage=migrations
-php artisan migrate --force --no-interaction
+# As the site: it can write to the folder that holds the migrations, so chuck must not run them.
+sudo -n -u missed-it php artisan migrate --force --no-interaction
 stage='rebuilding caches'
 # Run individually: optimize can report a failed subtask without a nonzero exit.
 php artisan config:cache --no-interaction

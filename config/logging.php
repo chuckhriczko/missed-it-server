@@ -76,7 +76,7 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'info'),
             'max_files' => env('LOG_DAILY_DAYS', 14),
-            'permission' => 0600,
+            'permission' => 0660,
             'replace_placeholders' => true,
         ],
 

@@ -15,7 +15,7 @@ replace other sites' crontabs or configuration. This workspace cannot write to
 the schedule. Install this once; future application deployments update Laravel's
 schedule through the repository.
 
-Laravel's scheduler runs once a minute as `chuck`. It creates a backup at 02:15 UTC
+Laravel's scheduler runs once a minute as `missed-it`, the site's own account. Only the off-server copy runs as `chuck`, who owns the rclone settings. It creates a backup at 02:15 UTC
 and prunes tokens expired for over 24 hours at 02:45 UTC. Both tasks prevent
 overlap; backup also takes the same file lock as deployment. Check task times
 with `php artisan schedule:list` and inspect `storage/logs/scheduler.log` for

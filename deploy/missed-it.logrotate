@@ -8,8 +8,8 @@
     compress
     delaycompress
     copytruncate
-    su chuck chuck
-    create 0600 chuck chuck
+    su missed-it missed-it
+    create 0660 missed-it missed-it
 }
 
 # Nginx's own rule keeps 52 days. The privacy policy says a full address stays in the fault log only a short time, so these

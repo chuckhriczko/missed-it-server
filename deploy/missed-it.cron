@@ -1,4 +1,6 @@
 # Install as /etc/cron.d/missed-it (root-owned, mode 0644).
 SHELL=/bin/sh
 PATH=/usr/local/bin:/usr/bin:/bin
-* * * * * chuck cd /var/www/sites/missed-it/server && /usr/bin/php artisan schedule:run >> /var/www/sites/missed-it/server/storage/logs/scheduler.log 2>&1
+# The off-server copy runs as chuck, whose rclone settings it needs; the site's account never sees them.
+* * * * * missed-it umask 007; cd /var/www/sites/missed-it/server && /usr/bin/php artisan schedule:run >> /var/www/sites/missed-it/server/storage/logs/scheduler.log 2>&1
+30 2 * * * chuck umask 007; cd /var/www/sites/missed-it/server && /usr/bin/php artisan garden:backup-offsite >> /var/www/sites/missed-it/server/storage/logs/scheduler.log 2>&1

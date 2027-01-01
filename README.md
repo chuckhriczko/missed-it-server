@@ -78,7 +78,7 @@ cd /var/www/sites/missed-it
 sudo bash server/deploy/install-vhost.sh missedit.chain-reaction-game.com
 ```
 
-The script installs the site and a dedicated `missed-it` PHP-FPM pool running as the project owner (`chuck`), tests both service configurations, migrates/optimizes the app, and reloads services. It leaves other sites enabled. Nginx connects via `/run/php/missed-it.sock`. Inspect the two supplied configuration files before applying on another machine; their paths and users are specific to this server.
+The script installs the site and a dedicated `missed-it` PHP-FPM pool running as its own account (`missed-it`, set up by `deploy/install-site-user.sh`; it can't write the code), tests both service configurations, migrates/optimizes the app, and reloads services. It leaves other sites enabled. Nginx connects via `/run/php/missed-it.sock`. Inspect the two supplied configuration files before applying on another machine; their paths and users are specific to this server.
 
 For local use, add `SERVER_IP missedit.chain-reaction-game.com` to the **client computer's** hosts file (127.0.0.1 if browsing on the server). For a public domain, point its DNS at this server, set `APP_URL=https://missedit.chain-reaction-game.com` and `SESSION_SECURE_COOKIE=true` in `.env`, add your TLS certificate using your existing certificate workflow, and rerun `php artisan config:cache` as `chuck`. The included vhost serves HTTP and does not provision certificates or DNS. Clipboard API requires HTTPS or localhost; an HTTP fallback exposes selectable text.
 
